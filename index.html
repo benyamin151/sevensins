@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>هفت گناه</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#170d12">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3ece4;--card:#fffaf4;--ink:#2a1a20;--mute:#7a666c;--line:#e2d4c8;--accent:#8a1f3d;--on:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#170d12;--card:#24151c;--ink:#f2e6dc;--mute:#a58f96;--line:#3a2530;--accent:#e0577e;--on:#170d12}}
+:root[data-theme="dark"]{--bg:#170d12;--card:#24151c;--ink:#f2e6dc;--mute:#a58f96;--line:#3a2530;--accent:#e0577e;--on:#170d12}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Vazirmatn",Tahoma,sans-serif;line-height:1.8}
+main{max-width:560px;margin:0 auto;padding:16px 16px 0}
+h1{font-size:2rem;font-weight:800;margin:0}
+.sub{color:var(--mute);margin:0 0 12px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.code{font-weight:800;letter-spacing:.15em;font-size:1.2rem;color:var(--accent)}
+.chip{border:2px solid var(--c,var(--line));background:transparent;color:var(--ink);border-radius:999px;padding:0 12px;font:inherit;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--c,var(--accent));color:#fff}
+.chip:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+input{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.box input{margin-bottom:8px}
+.btn{background:var(--accent);color:var(--on);border:0;border-radius:10px;padding:8px 18px;font:inherit;font-weight:600;cursor:pointer}
+.act{background:none;border:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:4px 8px}
+.err{color:var(--accent);min-height:1.6em;margin:0 0 6px}
+.badge{display:inline-block;border:1.5px solid var(--c);color:var(--c);border-radius:999px;padding:0 10px;font-size:.8rem;font-weight:600;margin-inline-start:6px;line-height:1.6}
+.msg{max-width:84%;margin:0 0 10px;padding:8px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.msg.me{margin-inline-start:auto;background:var(--accent);border-color:var(--accent);color:var(--on)}
+.msg .who{font-size:.85rem;font-weight:600;margin-bottom:2px}
+.msg.me .badge{color:var(--on);border-color:var(--on)}
+.msg:not(.me){border-inline-start:4px solid var(--t,var(--line))}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-inline-start:6px}
+.del{background:none;border:0;color:inherit;opacity:.65;font:inherit;font-size:.72rem;cursor:pointer;padding:0;margin-inline-start:10px}
+.head{margin:0 0 10px;font-weight:600}
+.crow{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;padding:10px 4px;cursor:pointer}
+.av{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.1rem}
+.cmid{flex:1;min-width:0;display:flex;flex-direction:column}
+.cname{font-weight:600}
+.cprev{color:var(--mute);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cside{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.cnt{background:var(--accent);color:var(--on);border-radius:999px;min-width:22px;text-align:center;padding:0 7px;font-size:.78rem;font-weight:600}
+.pin{font-size:.72rem;color:var(--mute)}
+.toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:12px;right:12px;max-width:520px;margin:0 auto;display:block;background:var(--accent);color:var(--on);border:0;border-radius:14px;padding:10px 14px;z-index:20;cursor:pointer;font:inherit;text-align:start}
+.msg p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.time{font-size:.72rem;opacity:.65;margin-top:2px}
+.cbar{position:sticky;bottom:0;display:flex;gap:8px;background:var(--bg);padding:8px 0 10px}
+.mem{border-top:1px solid var(--line);padding:10px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.row{display:flex;gap:8px;align-items:center}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}.tabs .chip{flex:none}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const SINS=[{n:"غرور",c:"#a77bd6"},{n:"حسد",c:"#4fa86b"},{n:"خشم",c:"#d64545"},{n:"تنبلی",c:"#5f86d6"},{n:"طمع",c:"#d9962a"},{n:"هوس",c:"#d65f9a"},{n:"پرخوری",c:"#a8744a"}];
+const sc=t=>{const s=SINS.find(s=>s.n===t);return s?s.c:"var(--accent)"};
+const fa=n=>Number(n).toLocaleString("fa-IR");
+const EMPTY=()=>({user:null,admin:false,members:[],titles:{},sins:{},invites:[],msgs:[]});
+let S=EMPTY(),panel=false,err="",cur=null,draft="",inited=false,cred=null,rev=0,mv="",pollT=null,busy=false,again=false,inv=null;
+const SB="https://ncaxoqrabetkfzobrpsv.supabase.co",KEY="sb_publishable_gHHHefsMD0-lH8CgtavzVw_cWn1eKxZ";
+const auth=()=>({p_name:cred.name,p_code:cred.code});
+async function rpc(fn,args){const r=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});if(!r.ok)throw new Error(r.status);return r.json()}
+function load(){try{cred=JSON.parse(localStorage.getItem("ss3c")||"null")}catch(e){cred=null}if(cred){S.user=cred.name;S.admin=!!cred.admin;start()}}
+function save(){}
+function start(){clearInterval(pollT);sync();pollT=setInterval(sync,5000)}
+function logout(){cred=null;clearInterval(pollT);try{localStorage.removeItem("ss3c")}catch(e){}S=EMPTY();rev=0;mv="";panel=false;cur=null;inited=false;inv=null;render()}
+function rr(down){const t=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".cbar");render(down);if(t){const c=document.querySelector(".cbar input");if(c)c.focus()}}
+async function sync(){if(!cred)return;if(busy){again=true;return}busy=true;
+try{const d=await rpc("app_sync",{...auth(),p_rev:rev,p_mv:mv});
+if(!cred)return;
+if(!d.ok){logout();return}
+const was=inited;
+if(d.members){S.members=d.members.filter(x=>x.active).map(x=>x.name);S.titles={};S.sins={};d.members.forEach(x=>{if(x.title)S.titles[x.name]=x.title;if(x.sin)S.sins[x.name]=x.sin});mv=d.mv}
+const fresh=[];
+d.msgs.forEach(m=>{rev=Math.max(rev,m.rev);const i=S.msgs.findIndex(x=>x.id===m.id);
+if(m.deleted){if(i>=0)S.msgs.splice(i,1);return}
+if(i>=0)return;const o={id:m.id,a:m.sender,to:m.recipient,x:m.body,t:Date.parse(m.at)};S.msgs.push(o);if(o.a!==S.user)fresh.push(o)});
+S.msgs.sort((a,b)=>a.t-b.t);
+const t=fresh[fresh.length-1];
+if(was&&t&&!(cur===(t.to?t.a:"group")&&!panel&&!document.hidden))notify(t);
+inited=true;
+if(!was||d.members||(d.msgs.length&&!panel))rr(!!cur&&d.msgs.length>0)}
+catch(e){}finally{busy=false;if(again){again=false;sync()}}}
+function tm(t){return new Date(t).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})}
+function h(tag,at,...kids){const e=document.createElement(tag);for(const k in(at||{})){if(k==="on")for(const ev in at.on)e.addEventListener(ev,at.on[ev]);else if(k==="style")e.style.cssText=at[k];else if(k in e)e[k]=at[k];else e.setAttribute(k,at[k])}
+kids.flat().forEach(c=>{if(c!=null)e.append(c.nodeType?c:document.createTextNode(c))});return e}
+const badge=n=>{const s=S.sins[n],t=S.titles[n];if(!s&&!t)return null;return h("span",{className:"badge",style:"--c:"+sc(s||"")},[s,t].filter(Boolean).join(" · "))};
+function login(){
+const nm=h("input",{placeholder:"اسم تو",maxLength:30,autocomplete:"off"});
+const cd=h("input",{placeholder:"کد دعوت",dir:"ltr",autocomplete:"off"});
+const go=async()=>{const name=nm.value.trim(),c=cd.value.trim().toUpperCase();
+if(!name||!c){err="اسم و کد دعوت رو بنویس.";return render()}
+try{const d=await rpc("app_login",{p_name:name,p_code:c});
+if(!d.ok){err="اسم یا کد دعوت درست نیست.";return render()}
+cred={name:d.name,code:c,admin:d.is_admin};try{localStorage.setItem("ss3c",JSON.stringify(cred))}catch(e){}
+err="";cur=null;S=EMPTY();S.user=d.name;S.admin=d.is_admin;rev=0;mv="";inited=false;start();render()}
+catch(e){err="اتصال برقرار نشد. اینترنت رو چک کن.";render()}};
+cd.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+return h("div",{className:"box"},h("p",{className:"sub"},"فقط با اسم و کد دعوتی که ادمین بهت داده می‌شه وارد شد."),nm,cd,h("p",{className:"err"},err),h("button",{className:"btn",on:{click:go}},"ورود"))}
+const keyOf=n=>"ss2seen_"+S.user;
+function seenMap(){try{return JSON.parse(localStorage.getItem(keyOf())||"{}")}catch(e){return{}}}
+function markSeen(n){const m=seenMap();m[n]=Date.now();try{localStorage.setItem(keyOf(),JSON.stringify(m))}catch(e){}}
+const conv=n=>S.msgs.filter(m=>n==="group"?!m.to:((m.a===S.user&&m.to===n)||(m.a===n&&m.to===S.user)));
+const unreadN=n=>{const sm=seenMap();return conv(n).filter(m=>m.a!==S.user&&m.t>(sm[n]||0)).length};
+const totalUnread=()=>["group",...S.members.filter(n=>n!==S.user)].reduce((s,n)=>s+unreadN(n),0);
+function bubble(m,i,arr){const me=m.a===S.user,p=arr[i-1],same=p&&p.a===m.a;
+const del=(me||S.admin)?h("button",{className:"del","aria-label":"حذف پیام",on:{click:()=>{S.msgs=S.msgs.filter(x=>x.id!==m.id);render();rpc("app_delete",{...auth(),p_id:m.id}).then(sync).catch(()=>{})}}},"حذف"):null;
+return h("div",{className:"msg"+(me?" me":""),style:"--t:"+sc(S.sins[m.a]||"")+(same?";margin-top:-6px":"")},same?null:h("div",{className:"who"},m.a,badge(m.a)),h("p",{},m.x),h("div",{className:"time"},tm(m.t),del))}
+function chat(){
+const i=h("input",{placeholder:"پیام بنویس",maxLength:500,value:draft});
+const send=()=>{const x=i.value.trim();if(!x)return;draft="";i.value="";rpc("app_send",{...auth(),p_to:cur==="group"?null:cur,p_body:x}).then(d=>{if(!d.ok){draft=x;toast("ارسال نشد","دوباره تلاش کن.",cur)}sync()}).catch(()=>{draft=x;toast("ارسال نشد","اینترنت رو چک کن.",cur)})};
+i.addEventListener("keydown",e=>{if(e.key==="Enter")send()});i.addEventListener("input",()=>{draft=i.value});
+const list=S.msgs.filter(m=>cur==="group"?!m.to:((m.a===S.user&&m.to===cur)||(m.a===cur&&m.to===S.user)));
+markSeen(cur);
+
+
+
+const head=h("div",{className:"head row"},h("button",{className:"act",on:{click:()=>{cur=null;draft="";render()}}},"› برگشت"),h("b",{},cur==="group"?"گروه کلی ("+fa(S.members.length)+" عضو)":cur),cur!=="group"?badge(cur):null);
+return h("div",{},head,list.length?list.map(bubble):h("p",{className:"sub"},cur==="group"?"هنوز پیامی نیست.":"هنوز با "+cur+" پیامی نداری. اولین پیام رو بفرست."),h("div",{className:"cbar"},i,h("button",{className:"btn",on:{click:send}},"ارسال")))}
+function members(){
+return h("div",{},S.admin?h("p",{className:"sub"},"گناه یه دسته از بین هفت‌تاست و لقب کنارش میاد. "+"فقط تو (ادمین) می‌تونی لقب بدی."):h("p",{className:"sub"},"لقب‌ها رو فقط ادمین تعیین می‌کنه."),
+S.members.map(n=>{
+const setP=(a,b)=>rpc("app_set_profile",{...auth(),p_target:n,p_sin:a||"",p_title:b||""}).then(()=>{mv="";sync()}).catch(()=>{});const setT=v=>setP(S.sins[n],v);const setS=v=>setP(v,S.titles[n]);
+const ci=h("input",{placeholder:"لقب (کنار گناه نشون داده می‌شه)",maxLength:20,value:S.titles[n]||""});
+const ctl=S.admin?h("div",{},h("div",{className:"chips"},SINS.map(s=>h("button",{className:"chip",style:"--c:"+s.c,"aria-pressed":String(S.sins[n]===s.n),on:{click:()=>setS(S.sins[n]===s.n?"":s.n)}},s.n))),
+h("div",{className:"row"},ci,h("button",{className:"btn",on:{click:()=>setT(ci.value.trim())}},"ثبت لقب"),S.titles[n]?h("button",{className:"act",on:{click:()=>setT("")}},"پاک"):null)):null;
+return h("div",{className:"mem"},h("b",{},n),badge(n),ctl)}))}
+function listView(){
+const names=["group",...S.members.filter(n=>n!==S.user)];
+const last=n=>{const c=conv(n);return c[c.length-1]};
+const ask=typeof Notification!=="undefined"&&Notification.permission==="default";
+return h("div",{},ask?h("button",{className:"btn",style:"margin-bottom:10px",on:{click:()=>{try{Notification.requestPermission().then(()=>render())}catch(e){}}}},"فعال کردن اعلان"):null,
+names.map(n=>{const g=n==="group",l=last(n),u=unreadN(n),col=g?"var(--accent)":sc(S.sins[n]||"");
+return h("button",{className:"crow",on:{click:()=>{cur=n;draft="";render(true)}}},
+h("span",{className:"av",style:"background:"+col},g?"گ":n.charAt(0)),
+h("span",{className:"cmid"},h("span",{className:"cname"},g?"گروه کلی":n,g?null:badge(n)),h("span",{className:"cprev"},l?(l.a===S.user?"تو: ":(g?l.a+": ":""))+l.x:"هنوز پیامی نیست")),
+h("span",{className:"cside"},l?h("span",{className:"time"},tm(l.t)):null,u?h("span",{className:"cnt"},fa(u)):(g?h("span",{className:"pin"},"اجباری"):null)))}))}
+let tt;
+function toast(t,b,n){const o=document.getElementById("toast");if(o)o.remove();
+const e=h("button",{id:"toast",className:"toast",on:{click:()=>{e.remove();panel=false;cur=n;draft="";render(true)}}},h("b",{},t),h("div",{},b));
+document.body.append(e);clearTimeout(tt);tt=setTimeout(()=>e.remove(),4500);try{navigator.vibrate&&navigator.vibrate(80)}catch(x){}}
+function notify(m){const t=m.to?m.a:"گروه کلی · "+m.a,b=m.x.length>60?m.x.slice(0,60)+"…":m.x;
+toast(t,b,m.to?m.a:"group");
+try{if(typeof Notification!=="undefined"&&Notification.permission==="granted"&&document.hidden)navigator.serviceWorker.getRegistration().then(r=>r&&r.showNotification(t,{body:b,icon:"icon-192.png",tag:"ss"}))}catch(e){}}
+function loadInv(){rpc("app_invite_list",auth()).then(d=>{if(d.ok){inv=d.list;if(panel==="invites")render()}}).catch(()=>{})}
+function invitesView(){
+if(inv===null){inv=[];loadInv()}
+const ni=h("input",{placeholder:"اسم دقیق عضو",maxLength:30});
+const add=async()=>{const name=ni.value.trim();if(!name){err="اسم رو بنویس.";return render()}
+try{const d=await rpc("app_invite_create",{...auth(),p_new:name});
+if(!d.ok){err=d.error==="exists"?"برای این اسم قبلاً کد ساخته شده.":"اسم درست نیست.";return render()}
+err="";inv=null;mv="";sync();render()}catch(e){err="اتصال برقرار نشد.";render()}};
+ni.addEventListener("keydown",e=>{if(e.key==="Enter")add()});
+return h("div",{},h("p",{className:"sub"},"کد رو حضوری به هر نفر بده. ورود فقط با همون اسم و همون کد ممکنه."),
+h("div",{className:"box"},ni,h("p",{className:"err"},err),h("button",{className:"btn",on:{click:add}},"ساخت کد دعوت")),
+inv.map(v=>h("div",{className:"mem"},h("div",{className:"row",style:"justify-content:space-between"},h("b",{},v.name+(v.active?"":" (غیرفعال)")),h("span",{className:"code",dir:"ltr"},v.code)),
+v.is_admin?null:h("button",{className:"act",on:{click:()=>{rpc("app_set_active",{...auth(),p_target:v.name,p_active:!v.active}).then(()=>{inv=null;mv="";sync();render()}).catch(()=>{})}}},v.active?"لغو دسترسی":"فعال‌سازی دوباره"))))}
+function render(down){const a=document.getElementById("app");
+a.replaceChildren(h("div",{className:"top"},h("h1",{},"هفت گناه"),S.user?h("div",{},panel?h("button",{className:"act",on:{click:()=>{panel=false;err="";render(true)}}},"چت‌ها"):null,panel!=="members"?h("button",{className:"act",on:{click:()=>{panel="members";err="";render()}}},"اعضا"):null,S.admin&&panel!=="invites"?h("button",{className:"act",on:{click:()=>{panel="invites";err="";render()}}},"کد دعوت"):null,h("button",{className:"act",on:{click:()=>{logout()}}},"خروج")):null),
+h("p",{className:"sub"},S.user?(S.admin?"ادمین: ":"")+S.user:"پیام‌رسان خصوصی دوستان"),
+S.user?(panel==="invites"&&S.admin?invitesView():panel?members():(cur?chat():listView())):login());
+document.title=(S.user&&totalUnread()?"("+fa(totalUnread())+") ":"")+"هفت گناه";
+if(down&&cur)requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+load();render(true);
+</script>
+</body>
+</html>
