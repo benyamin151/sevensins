@@ -7,13 +7,23 @@
 <meta name="theme-color" content="#170d12">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3ece4;--card:#fffaf4;--ink:#2a1a20;--mute:#7a666c;--line:#e2d4c8;--accent:#8a1f3d;--on:#fff;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#170d12;--card:#24151c;--ink:#f2e6dc;--mute:#a58f96;--line:#3a2530;--accent:#e0577e;--on:#170d12}}
 :root[data-theme="dark"]{--bg:#170d12;--card:#24151c;--ink:#f2e6dc;--mute:#a58f96;--line:#3a2530;--accent:#e0577e;--on:#170d12}
+:root[data-theme="midnight"]{--bg:#0d1220;--card:#162036;--ink:#e6ecf7;--mute:#8d9bb5;--line:#26344f;--accent:#6ea8ff;--on:#0d1220}
+:root[data-theme="forest"]{--bg:#0e1612;--card:#17241d;--ink:#e4efe6;--mute:#8fa596;--line:#263a2e;--accent:#5fd08a;--on:#0e1612}
+:root[data-theme="ember"]{--bg:#1a110b;--card:#28190f;--ink:#f5e6d6;--mute:#b39a84;--line:#43291a;--accent:#ff9a3c;--on:#1a110b}
+:root[data-theme="light"]{--bg:#f3ece4;--card:#fffaf4;--ink:#2a1a20;--mute:#7a666c;--line:#e2d4c8;--accent:#8a1f3d;--on:#fff}
+main.chat{height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;padding-bottom:0}
+.cv{display:flex;flex-direction:column;flex:1;min-height:0}
+.msgs{flex:1;overflow-y:auto;min-height:0;overscroll-behavior:contain}
+.cv .cbar{position:static;padding-bottom:6px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+.modal .box{max-width:340px;width:100%;margin:0}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Vazirmatn",Tahoma,sans-serif;line-height:1.8}
@@ -61,7 +71,7 @@ input{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px
 <body>
 <main id="app"></main>
 <script>
-const SINS=[{n:"غرور",c:"#a77bd6"},{n:"حسد",c:"#4fa86b"},{n:"خشم",c:"#d64545"},{n:"تنبلی",c:"#5f86d6"},{n:"طمع",c:"#d9962a"},{n:"هوس",c:"#d65f9a"},{n:"پرخوری",c:"#a8744a"}];
+const SINS=[{n:"غرور",c:"#a77bd6"},{n:"حسادت",c:"#4fa86b"},{n:"خشم",c:"#d64545"},{n:"تنبلی",c:"#5f86d6"},{n:"طمع",c:"#d9962a"},{n:"شهوت",c:"#d65f9a"},{n:"شکم\u200cپرستی",c:"#a8744a"}];
 const sc=t=>{const s=SINS.find(s=>s.n===t);return s?s.c:"var(--accent)"};
 const fa=n=>Number(n).toLocaleString("fa-IR");
 const EMPTY=()=>({user:null,admin:false,members:[],titles:{},sins:{},invites:[],msgs:[]});
@@ -125,7 +135,7 @@ markSeen(cur);
 
 
 const head=h("div",{className:"head row"},h("button",{className:"act",on:{click:()=>{cur=null;draft="";render()}}},"› برگشت"),h("b",{},cur==="group"?"گروه کلی ("+fa(S.members.length)+" عضو)":cur),cur!=="group"?badge(cur):null);
-return h("div",{},head,list.length?list.map(bubble):h("p",{className:"sub"},cur==="group"?"هنوز پیامی نیست.":"هنوز با "+cur+" پیامی نداری. اولین پیام رو بفرست."),h("div",{className:"cbar"},i,h("button",{className:"btn",on:{click:send}},"ارسال")))}
+return h("div",{className:"cv"},head,h("div",{className:"msgs"},list.length?list.map(bubble):h("p",{className:"sub"},cur==="group"?"هنوز پیامی نیست.":"هنوز با "+cur+" پیامی نداری. اولین پیام رو بفرست.")),h("div",{className:"cbar"},i,h("button",{className:"btn",on:{click:send}},"ارسال")))}
 function members(){
 return h("div",{},S.admin?h("p",{className:"sub"},"گناه یه دسته از بین هفت‌تاست و لقب کنارش میاد. "+"فقط تو (ادمین) می‌تونی لقب بدی."):h("p",{className:"sub"},"لقب‌ها رو فقط ادمین تعیین می‌کنه."),
 S.members.map(n=>{
@@ -133,7 +143,8 @@ const setP=(a,b)=>rpc("app_set_profile",{...auth(),p_target:n,p_sin:a||"",p_titl
 const ci=h("input",{placeholder:"لقب (کنار گناه نشون داده می‌شه)",maxLength:20,value:S.titles[n]||""});
 const ctl=S.admin?h("div",{},h("div",{className:"chips"},SINS.map(s=>h("button",{className:"chip",style:"--c:"+s.c,"aria-pressed":String(S.sins[n]===s.n),on:{click:()=>setS(S.sins[n]===s.n?"":s.n)}},s.n))),
 h("div",{className:"row"},ci,h("button",{className:"btn",on:{click:()=>setT(ci.value.trim())}},"ثبت لقب"),S.titles[n]?h("button",{className:"act",on:{click:()=>setT("")}},"پاک"):null)):null;
-return h("div",{className:"mem"},h("b",{},n),badge(n),ctl)}))}
+const mine=!S.admin&&n===S.user?h("div",{className:"chips"},SINS.map(x=>h("button",{className:"chip",style:"--c:"+x.c,"aria-pressed":String(S.sins[n]===x.n),on:{click:()=>{rpc("app_set_my_sin",{...auth(),p_sin:S.sins[n]===x.n?"":x.n}).then(()=>{mv="";sync()}).catch(()=>{})}}},x.n))):null;
+return h("div",{className:"mem"},h("b",{},n),badge(n),ctl,mine)}))}
 function listView(){
 const names=["group",...S.members.filter(n=>n!==S.user)];
 const last=n=>{const c=conv(n);return c[c.length-1]};
@@ -164,14 +175,26 @@ return h("div",{},h("p",{className:"sub"},"کد رو حضوری به هر نفر
 h("div",{className:"box"},ni,h("p",{className:"err"},err),h("button",{className:"btn",on:{click:add}},"ساخت کد دعوت")),
 inv.map(v=>h("div",{className:"mem"},h("div",{className:"row",style:"justify-content:space-between"},h("b",{},v.name+(v.active?"":" (غیرفعال)")),h("span",{className:"code",dir:"ltr"},v.code)),
 v.is_admin?null:h("button",{className:"act",on:{click:()=>{rpc("app_set_active",{...auth(),p_target:v.name,p_active:!v.active}).then(()=>{inv=null;mv="";sync();render()}).catch(()=>{})}}},v.active?"لغو دسترسی":"فعال‌سازی دوباره"))))}
-function render(down){const a=document.getElementById("app");
-a.replaceChildren(h("div",{className:"top"},h("h1",{},"هفت گناه"),S.user?h("div",{},panel?h("button",{className:"act",on:{click:()=>{panel=false;err="";render(true)}}},"چت‌ها"):null,panel!=="members"?h("button",{className:"act",on:{click:()=>{panel="members";err="";render()}}},"اعضا"):null,S.admin&&panel!=="invites"?h("button",{className:"act",on:{click:()=>{panel="invites";err="";render()}}},"کد دعوت"):null,h("button",{className:"act",on:{click:()=>{logout()}}},"خروج")):null),
-h("p",{className:"sub"},S.user?(S.admin?"ادمین: ":"")+S.user:"پیام‌رسان خصوصی دوستان"),
+function render(down){const a=document.getElementById("app");const inChat=!!(S.user&&cur&&!panel),E=()=>document.createDocumentFragment(),old=document.querySelector(".msgs"),stick=!old||old.scrollHeight-old.scrollTop-old.clientHeight<90;a.className=inChat?"chat":"";
+a.replaceChildren(inChat?E():h("div",{className:"top"},h("h1",{},"هفت گناه"),S.user?h("div",{},panel?h("button",{className:"act",on:{click:()=>{panel=false;err="";render(true)}}},"چت‌ها"):null,panel!=="members"?h("button",{className:"act",on:{click:()=>{panel="members";err="";render()}}},"اعضا"):null,S.admin&&panel!=="invites"?h("button",{className:"act",on:{click:()=>{panel="invites";err="";render()}}},"کد دعوت"):null,h("button",{className:"act",on:{click:()=>{logout()}}},"خروج"),h("button",{className:"act",on:{click:nextTheme}},"تم")):null),
+inChat?E():h("p",{className:"sub"},S.user?(S.admin?"ادمین: ":"")+S.user:"پیام‌رسان خصوصی دوستان"),
 S.user?(panel==="invites"&&S.admin?invitesView():panel?members():(cur?chat():listView())):login());
 document.title=(S.user&&totalUnread()?"("+fa(totalUnread())+") ":"")+"هفت گناه";
-if(down&&cur)requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}
+if(inChat){const m=document.querySelector(".msgs");if(m&&(down||stick))m.scrollTop=m.scrollHeight}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+const THEMES=["dark","midnight","forest","ember","light"];
+function applyTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("ss3t",t)}catch(e){}const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()||"#170d12"}
+function nextTheme(){const c=document.documentElement.dataset.theme||"dark";applyTheme(THEMES[(THEMES.indexOf(c)+1)%THEMES.length])}
+let t0="dark";try{t0=localStorage.getItem("ss3t")||"dark"}catch(e){}applyTheme(t0);
+let leaving=false;
+function goBack(){if(panel||cur){panel=false;cur=null;draft="";err="";render();return true}return false}
+function askExit(){if(document.getElementById("exitq"))return;
+const d=h("div",{id:"exitq",className:"modal"},h("div",{className:"box"},h("p",{},"می‌خوای از اپ بیرون بری؟"),h("div",{className:"row"},
+h("button",{className:"btn",on:{click:()=>d.remove()}},"نه، بمون"),
+h("button",{className:"act",on:{click:()=>{leaving=true;d.remove();history.go(-1);setTimeout(()=>{try{window.close()}catch(e){}},80)}}},"بله، خروج"))));document.body.append(d)}
+try{history.replaceState({s:0},"");history.pushState({s:1},"")}catch(e){}
+window.addEventListener("popstate",()=>{if(leaving)return;try{history.pushState({s:1},"")}catch(e){}if(S.user&&goBack())return;askExit()});
 load();render(true);
 </script>
 </body>
