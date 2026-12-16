@@ -28,6 +28,7 @@ main.chat{height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inse
 .tile{position:relative;aspect-ratio:1;background:var(--card);overflow:hidden;cursor:pointer;border:0;padding:0}
 .tile img,.tile video{width:100%;height:100%;object-fit:cover;display:block}
 .tile i{position:absolute;top:4px;inset-inline-start:6px;color:#fff;font-style:normal;text-shadow:0 0 4px #000}
+.gb{width:62px;height:62px;border-radius:50%;border:2px solid var(--accent);background:var(--card);color:var(--ink);font-size:24px;touch-action:none;user-select:none;-webkit-user-select:none}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
 .modal .box{max-width:340px;width:100%;margin:0}
 *{box-sizing:border-box}
@@ -132,7 +133,7 @@ const totalUnread=()=>["group",...S.members.filter(n=>n!==S.user)].reduce((s,n)=
 function bubble(m,i,arr){const me=m.a===S.user,p=arr[i-1],same=p&&p.a===m.a;
 const mediaEl=m.mp?h("div",{className:"media"},m.mt==="image"?h("img",{src:PUB+m.mp,loading:"lazy",alt:"عکس",on:{click:()=>window.open(PUB+m.mp)}}):h("video",{src:PUB+m.mp,controls:true,preload:"metadata",playsInline:true}),h("button",{className:"del",style:"margin:4px 0",on:{click:()=>dl(m)}},"دانلود")):null;
 const del=(me||S.admin)?h("button",{className:"del","aria-label":"حذف پیام",on:{click:()=>{S.msgs=S.msgs.filter(x=>x.id!==m.id);render();(m.mp?mrpc({action:"remove",id:m.id}):rpc("app_delete",{...auth(),p_id:m.id})).then(sync).catch(()=>{})}}},"حذف"):null;
-return h("div",{className:"msg"+(me?" me":""),style:"--t:"+sc(S.sins[m.a]||"")+(same?";margin-top:-6px":"")},same?null:h("div",{className:"who",style:"cursor:pointer",on:{click:()=>openProfile(m.a)}},m.a,badge(m.a)),mediaEl,m.x?h("p",{},m.x):null,h("div",{className:"time"},tm(m.t),del))}
+return h("div",{className:"msg"+(me?" me":""),style:"--t:"+sc(S.sins[m.a]||"")+(same?";margin-top:-6px":"")},same?null:h("div",{className:"who",style:"cursor:pointer",on:{click:()=>openProfile(m.a)}},m.a,badge(m.a)),mediaEl,m.x?h("p",{},m.x):null,gameBtn(m),h("div",{className:"time"},tm(m.t),del))}
 function chat(){
 const i=h("input",{placeholder:"پیام بنویس",maxLength:500,value:draft});
 const send=()=>{const x=i.value.trim();if(!x)return;draft="";i.value="";rpc("app_send",{...auth(),p_to:cur==="group"?null:cur,p_body:x}).then(d=>{if(!d.ok){draft=x;toast("ارسال نشد","دوباره تلاش کن.",cur)}sync()}).catch(()=>{draft=x;toast("ارسال نشد","اینترنت رو چک کن.",cur)})};
@@ -236,7 +237,7 @@ files.length?null:h("p",{className:"sub"},"فایلی نیست."),
 files.map(f=>h("div",{className:"mem"},h("div",{className:"row",style:"justify-content:space-between"},h("b",{},(f.type==="image"?"عکس":"ویدیو")+" · "+f.sender),h("span",{className:"time"},fa((f.size/1048576).toFixed(1))+" MB")),h("button",{className:"act",on:{click:()=>del([f.id])}},"پاک کردن"))))}
 let home="chats",posts=null;
 function homeView(){const t=(k,l)=>h("button",{className:"chip","aria-pressed":String(home===k),on:{click:()=>{home=k;render()}}},l);
-return h("div",{},h("div",{style:"display:flex;gap:6px;margin-bottom:10px"},t("chats","چت‌ها"),t("explore","اکسپلور")),home==="explore"?exploreView():listView())}
+return h("div",{},h("div",{style:"display:flex;gap:6px;margin-bottom:10px"},t("chats","چت‌ها"),t("explore","اکسپلور"),t("game","بازی")),home==="explore"?exploreView():home==="game"?gameView():listView())}
 function postsGrid(list){return list.length?h("div",{className:"grid"},list.map(p=>h("button",{className:"tile","aria-label":"پست",on:{click:()=>showPost(p)}},p.type==="image"?h("img",{src:PUB+p.path,loading:"lazy",alt:""}):h("video",{src:PUB+p.path+"#t=0.1",preload:"metadata",muted:true,playsInline:true}),p.type==="video"?h("i",{},"▶"):null))):h("p",{className:"sub"},"هنوز پستی نیست.")}
 async function loadPosts(){try{const d=await rpc("app_posts",auth());if(d.ok){posts=d.list;if(!cur&&(home==="explore"||panel==="profile"))render()}}catch(e){}}
 function exploreView(){if(posts===null){posts=[];loadPosts()}
@@ -274,6 +275,83 @@ h("div",{className:"row"},like,h("button",{className:"act",on:{click:()=>dl({mp:
 p.caption?h("p",{style:"margin:6px 0"},p.caption):null,
 h("div",{className:"cm"},cm,inp,h("button",{className:"btn",on:{click:send}},"ارسال"))));
 document.body.append(v);loadC()}
+const GW=800,GH=400,GY=330;
+let G=null;
+const gcol=n=>{const x=SINS.find(z=>z.n===S.sins[n]);return x?x.c:"#e0577e"};
+function gameBtn(m){const r=/🎮 دعوت به بازی: ([A-Z0-9]{4})/.exec(m.x||"");return r&&m.a!==S.user?h("button",{className:"btn",style:"margin-top:6px",on:{click:()=>joinGame(r[1])}},"بپیوند به بازی"):null}
+function gameView(){const code=h("input",{placeholder:"کد اتاق",maxLength:4,dir:"ltr"});
+return h("div",{},h("p",{className:"sub"},"نبرد هفت گناه: مبارزه‌ی دو نفره‌ی آنلاین. اتاق بساز و دوستت رو دعوت کن."),h("button",{className:"btn",on:{click:hostGame}},"ساخت اتاق"),h("div",{style:"height:12px"}),code,h("button",{className:"btn",on:{click:()=>{const c=code.value.trim().toUpperCase();if(c.length===4)joinGame(c)}}},"پیوستن با کد"))}
+function rt(code,onMsg,onOpen,onErr){const topic="realtime:sins-"+code,ws=new WebSocket(SB.replace("https","wss")+"/realtime/v1/websocket?apikey="+KEY+"&vsn=1.0.0");let ref=1,hb;
+const send=o=>{if(ws.readyState===1)ws.send(JSON.stringify(o))};
+ws.onopen=()=>{send({topic,event:"phx_join",payload:{config:{broadcast:{self:false,ack:false},presence:{key:""}}},ref:"1",join_ref:"1"});hb=setInterval(()=>send({topic:"phoenix",event:"heartbeat",payload:{},ref:String(++ref)}),20000)};
+ws.onerror=()=>onErr&&onErr();ws.onclose=()=>clearInterval(hb);
+ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+if(m.event==="phx_reply"&&m.topic===topic&&m.ref==="1"){if(m.payload&&m.payload.status==="ok")onOpen&&onOpen();else onErr&&onErr()}
+else if(m.event==="broadcast"&&m.topic===topic)onMsg(m.payload.event,m.payload.payload)};
+return{send:(ev,p)=>send({topic,event:"broadcast",payload:{type:"broadcast",event:ev,payload:p},ref:String(++ref)}),close:()=>{clearInterval(hb);try{ws.close()}catch(e){}}}}
+const mkF=(x,f,col,name)=>({x,y:GY,vx:0,vy:0,f,hp:100,st:"idle",t:0,col,name,hit:false,tx:x,ty:GY});
+function hurt(b,a,d){if(b.st==="block")d=Math.ceil(d*.2),b.vx=a.f*2;else{b.st="hurt";b.t=14;b.vx=a.f*7}b.hp=Math.max(0,b.hp-d)}
+function stepF(a,b,i){a.f=a.x<b.x?1:-1;const g=a.y>=GY;
+if(a.hp<=0){a.st="ko";return}
+if(a.st==="hurt"){if(--a.t<=0)a.st="idle"}
+else if(a.st==="punch"||a.st==="kick"){const P=a.st==="punch",k=(P?18:26)-a.t;
+if(k>=(P?6:10)&&k<=(P?10:16)&&!a.hit&&Math.abs(a.x-b.x)<(P?62:80)&&Math.abs(a.y-b.y)<60){a.hit=true;hurt(b,a,P?6:10)}
+if(--a.t<=0)a.st="idle"}
+else{if(g&&i.p){a.st="punch";a.t=18;a.hit=false}else if(g&&i.k){a.st="kick";a.t=26;a.hit=false}
+else if(g&&i.b){a.st="block";a.vx=0}else{a.st=g?"idle":"jump";const d=(i.r?1:0)-(i.l?1:0);if(d)a.vx=d*5;if(g&&i.u)a.vy=-14}}
+if(a.st!=="hurt"&&a.st!=="block"&&!i.l&&!i.r)a.vx*=.7;
+a.x+=a.vx;a.y+=a.vy;a.vy+=.7;if(a.y>=GY){a.y=GY;a.vy=0}
+a.x=Math.max(30,Math.min(GW-30,a.x));
+if(Math.abs(a.x-b.x)<38&&Math.abs(a.y-b.y)<50){a.x-=a.f*2;a.x=Math.max(30,Math.min(GW-30,a.x))}}
+function drawF(x,f){const d=f.f;x.save();x.translate(f.x,f.y);x.fillStyle=f.col;
+const ex=(l,y,hh)=>x.fillRect(d>0?10:-10-l,y,l,hh);
+if(f.st==="ko"){x.globalAlpha=.6;x.fillRect(-45,-24,90,24);x.beginPath();x.arc(-d*52,-14,14,0,7);x.fill()}
+else{x.fillRect(-18,-95,36,65);x.fillRect(-16,-30,12,30);x.fillRect(4,-30,12,30);x.beginPath();x.arc(0,-112,15,0,7);x.fill();
+x.fillStyle="#fff";x.fillRect(d*6-2,-116,5,5);x.fillStyle=f.col;
+if(f.st==="punch")ex(60,-85,12);else if(f.st==="kick")ex(76,-36,14);else if(f.st==="block"){x.fillStyle="#ffffffaa";x.fillRect(d*14-4,-100,10,56)}
+else if(f.st==="hurt"){x.fillStyle="#fff6";x.fillRect(-20,-97,40,70)}}
+x.restore()}
+function gdraw(){if(!G)return;const c=G.cv,x=c.getContext("2d");x.clearRect(0,0,GW,GH);x.fillStyle="#8884";x.fillRect(0,GY+3,GW,GH-GY);
+G.F.forEach(f=>drawF(x,f));
+G.F.forEach((f,k)=>{const w=300,X=k?GW-20-w:20;x.fillStyle="#8886";x.fillRect(X,16,w,16);x.fillStyle=f.col;const q=w*f.hp/100;x.fillRect(k?X+w-q:X,16,q,16);x.fillStyle="#fff";x.font="16px sans-serif";x.textAlign=k?"right":"left";x.fillText(f.name,k?GW-20:20,52)});
+x.textAlign="center";x.fillStyle="#fff";x.font="bold 24px sans-serif";x.fillText(Math.max(0,Math.ceil(G.tm)),GW/2,34);
+if(G.w){x.font="bold 40px sans-serif";x.fillText(G.w==="d"?"مساوی":G.F[G.w==="a"?0:1].name+" برنده شد",GW/2,170)}}
+function pack(){return{a:[0,1].map(k=>{const f=G.F[k];return[f.x,f.y,f.hp,f.st,f.t,f.f]}),tm:G.tm,w:G.w}}
+function loopH(t){if(!G||G.role!=="host")return;G.acc+=Math.min(50,t-G.last);G.last=t;
+while(G.acc>=16.7){G.acc-=16.7;if(G.w)continue;stepF(G.F[0],G.F[1],G.inp);stepF(G.F[1],G.F[0],G.gin);G.tm-=1/60;
+if(G.F[0].hp<=0||G.F[1].hp<=0||G.tm<=0){G.w=G.F[0].hp===G.F[1].hp?"d":G.F[0].hp>G.F[1].hp?"a":"b";G.r.send("s",pack());setTimeout(()=>{if(G&&G.role==="host")newRound()},4000)}
+else if(++G.n%3===0)G.r.send("s",pack())}
+gdraw();G.raf=requestAnimationFrame(loopH)}
+function loopG(){if(!G)return;G.F.forEach(f=>{f.x+=(f.tx-f.x)*.4;f.y+=(f.ty-f.y)*.4});gdraw();G.raf=requestAnimationFrame(loopG)}
+function newRound(){G.F=[mkF(200,1,G.m[0].col,G.m[0].name),mkF(600,-1,G.m[1].col,G.m[1].name)];G.tm=60;G.w=null;G.gin={};G.r.send("start",{m:G.m});G.acc=0;G.last=performance.now()}
+function gmsg(t){if(G){const e=G.ov.querySelector("#gmsg");if(e)e.textContent=t}}
+function gset(k,v){if(!G||G.inp[k]===v)return;G.inp[k]=v;if(G.role==="guest")G.r.send("in",G.inp)}
+function endGame(bye){if(!G)return;if(bye!==false)try{G.r.send("bye",{})}catch(e){}G.r.close();cancelAnimationFrame(G.raf);clearInterval(G.iv);document.removeEventListener("keydown",G.kd);document.removeEventListener("keyup",G.ku);G.ov.remove();G=null}
+function openGame(role,code){if(G)endGame();
+const cv=h("canvas",{width:GW,height:GH,style:"width:min(100%,calc(52vh*2));aspect-ratio:2/1;align-self:center;background:#0003;border-radius:12px"});
+const KM={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"u",ArrowDown:"b",z:"p",x:"k",c:"b"};
+const btn=(l,k)=>h("button",{className:"gb","aria-label":k,on:{pointerdown:e=>{e.preventDefault();gset(k,true)},pointerup:()=>gset(k,false),pointercancel:()=>gset(k,false),pointerleave:()=>gset(k,false),contextmenu:e=>e.preventDefault()}},l);
+const inv=role==="host"?h("div",{id:"ginv",style:"overflow:auto;max-height:22vh"},h("p",{className:"sub"},"کد اتاق: "+code+" — دعوت بفرست:"),S.members.filter(n=>n!==S.user).map(n=>h("button",{className:"act",on:{click:e=>{rpc("app_send",{...auth(),p_to:n,p_body:"🎮 دعوت به بازی: "+code});e.target.textContent=n+" ✓"}}},n))):null;
+const ov=h("div",{id:"game",style:"position:fixed;inset:0;z-index:35;background:var(--bg);display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px calc(env(safe-area-inset-bottom,0px) + 8px);overflow:auto"},
+h("div",{className:"row",style:"justify-content:space-between"},h("b",{},"نبرد هفت گناه"),h("button",{className:"act",on:{click:()=>endGame()}},"خروج")),
+cv,h("p",{id:"gmsg",className:"sub",style:"text-align:center;margin:0"},role==="host"?"در حال اتصال…":"در حال پیوستن…"),inv,
+h("div",{style:"display:flex;justify-content:space-between;margin-top:auto"},h("div",{className:"row"},btn("◀","l"),btn("▶","r"),btn("⬆","u")),h("div",{className:"row"},btn("👊","p"),btn("🦵","k"),btn("🛡","b"))));
+ov.addEventListener("contextmenu",e=>e.preventDefault());
+const kd=e=>{const k=KM[e.key];if(k){gset(k,true);e.preventDefault()}},ku=e=>{const k=KM[e.key];if(k)gset(k,false)};
+document.addEventListener("keydown",kd);document.addEventListener("keyup",ku);document.body.append(ov);
+G={role,code,cv,ov,kd,ku,inp:{},gin:{},F:[mkF(200,1,"#888","..."),mkF(600,-1,"#888","...")],tm:60,w:null,n:0,acc:0,last:0,m:null};
+return G}
+function hostGame(){const code=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("");const g=openGame("host",code);
+g.r=rt(code,(ev,p)=>{if(!G||G.role!=="host")return;
+if(ev==="hi"&&!G.m){G.m=[{name:S.user,col:gcol(S.user)},{name:p.name,col:p.col}];const iv=G.ov.querySelector("#ginv");if(iv)iv.remove();gmsg("بازی شروع شد! کنترل‌ها: ◀ ▶ ⬆ و 👊 🦵 🛡");newRound();G.raf=requestAnimationFrame(loopH)}
+else if(ev==="in")G.gin=p;else if(ev==="bye"){gmsg("حریف بازی رو ترک کرد.");G.m=null;cancelAnimationFrame(G.raf);gdraw()}},
+()=>gmsg("منتظر حریف… کد اتاق: "+code),()=>gmsg("اتصال برقرار نشد. اینترنت یا تنظیم Realtime رو چک کن."))}
+function joinGame(code){const g=openGame("guest",code);
+g.r=rt(code,(ev,p)=>{if(!G||G.role!=="guest")return;
+if(ev==="start"){G.m=p.m;G.F=[mkF(200,1,p.m[0].col,p.m[0].name),mkF(600,-1,p.m[1].col,p.m[1].name)];G.tm=60;G.w=null;gmsg("بازی شروع شد!");if(!G.raf)G.raf=requestAnimationFrame(loopG);if(!G.iv)G.iv=setInterval(()=>G.r.send("in",G.inp),120)}
+else if(ev==="s"&&G.m){p.a.forEach((v,k)=>{const f=G.F[k];f.tx=v[0];f.ty=v[1];f.hp=v[2];f.st=v[3];f.t=v[4];f.f=v[5]});G.tm=p.tm;G.w=p.w}
+else if(ev==="bye"){gmsg("میزبان بازی رو ترک کرد.");G.m=null}},
+()=>g.r.send("hi",{name:S.user,col:gcol(S.user)}),()=>gmsg("اتصال برقرار نشد. کد رو چک کن."));setTimeout(()=>{if(G&&G.role==="guest"&&!G.m)gmsg("اتاق پیدا نشد یا میزبان آماده نیست.")},8000)}
 const THEMES=["dark","midnight","forest","ember","light"];
 function applyTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("ss3t",t)}catch(e){}const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()||"#170d12"}
 function nextTheme(){const c=document.documentElement.dataset.theme||"dark";applyTheme(THEMES[(THEMES.indexOf(c)+1)%THEMES.length])}
