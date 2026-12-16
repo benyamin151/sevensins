@@ -83,7 +83,7 @@ const auth=()=>({p_name:cred.name,p_code:cred.code});
 async function rpc(fn,args){const r=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});if(!r.ok)throw new Error(r.status);return r.json()}
 function load(){try{cred=JSON.parse(localStorage.getItem("ss3c")||"null")}catch(e){cred=null}if(cred){S.user=cred.name;S.admin=!!cred.admin;start()}}
 function save(){}
-function start(){clearInterval(pollT);sync();pollT=setInterval(sync,5000)}
+function start(){clearInterval(pollT);sync();pollT=setInterval(sync,5000);loadProfiles();clearInterval(profT);profT=setInterval(loadProfiles,60000)}
 function logout(){cred=null;clearInterval(pollT);try{localStorage.removeItem("ss3c")}catch(e){}S=EMPTY();rev=0;mv="";panel=false;cur=null;inited=false;inv=null;render()}
 function rr(down){const t=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".cbar");render(down);if(t){const c=document.querySelector(".cbar input");if(c)c.focus()}}
 async function sync(){if(!cred)return;if(busy){again=true;return}busy=true;
@@ -128,7 +128,7 @@ const totalUnread=()=>["group",...S.members.filter(n=>n!==S.user)].reduce((s,n)=
 function bubble(m,i,arr){const me=m.a===S.user,p=arr[i-1],same=p&&p.a===m.a;
 const mediaEl=m.mp?h("div",{className:"media"},m.mt==="image"?h("img",{src:PUB+m.mp,loading:"lazy",alt:"عکس",on:{click:()=>window.open(PUB+m.mp)}}):h("video",{src:PUB+m.mp,controls:true,preload:"metadata",playsInline:true}),h("button",{className:"del",style:"margin:4px 0",on:{click:()=>dl(m)}},"دانلود")):null;
 const del=(me||S.admin)?h("button",{className:"del","aria-label":"حذف پیام",on:{click:()=>{S.msgs=S.msgs.filter(x=>x.id!==m.id);render();(m.mp?mrpc({action:"remove",id:m.id}):rpc("app_delete",{...auth(),p_id:m.id})).then(sync).catch(()=>{})}}},"حذف"):null;
-return h("div",{className:"msg"+(me?" me":""),style:"--t:"+sc(S.sins[m.a]||"")+(same?";margin-top:-6px":"")},same?null:h("div",{className:"who"},m.a,badge(m.a)),mediaEl,m.x?h("p",{},m.x):null,h("div",{className:"time"},tm(m.t),del))}
+return h("div",{className:"msg"+(me?" me":""),style:"--t:"+sc(S.sins[m.a]||"")+(same?";margin-top:-6px":"")},same?null:h("div",{className:"who",style:"cursor:pointer",on:{click:()=>openProfile(m.a)}},m.a,badge(m.a)),mediaEl,m.x?h("p",{},m.x):null,h("div",{className:"time"},tm(m.t),del))}
 function chat(){
 const i=h("input",{placeholder:"پیام بنویس",maxLength:500,value:draft});
 const send=()=>{const x=i.value.trim();if(!x)return;draft="";i.value="";rpc("app_send",{...auth(),p_to:cur==="group"?null:cur,p_body:x}).then(d=>{if(!d.ok){draft=x;toast("ارسال نشد","دوباره تلاش کن.",cur)}sync()}).catch(()=>{draft=x;toast("ارسال نشد","اینترنت رو چک کن.",cur)})};
@@ -139,7 +139,7 @@ markSeen(cur);
 
 
 const fi=h("input",{type:"file",accept:"image/*,video/*",style:"display:none",on:{change:()=>{const f=fi.files[0];fi.value="";if(f)sendFile(f)}}});const fb=h("button",{className:"act","aria-label":"پیوست",on:{click:()=>fi.click()}},uploading?"…":"📎");
-const head=h("div",{className:"head row"},h("button",{className:"act",on:{click:()=>{cur=null;draft="";render()}}},"› برگشت"),h("b",{},cur==="group"?"گروه کلی ("+fa(S.members.length)+" عضو)":cur),cur!=="group"?badge(cur):null);
+const head=h("div",{className:"head row"},h("button",{className:"act",on:{click:()=>{cur=null;draft="";render()}}},"› برگشت"),h("b",{style:cur==="group"?"":"cursor:pointer",on:{click:()=>{if(cur!=="group")openProfile(cur)}}},cur==="group"?"گروه کلی ("+fa(S.members.length)+" عضو)":cur),cur!=="group"?badge(cur):null);
 return h("div",{className:"cv"},head,h("div",{className:"msgs"},list.length?list.map(bubble):h("p",{className:"sub"},cur==="group"?"هنوز پیامی نیست.":"هنوز با "+cur+" پیامی نداری. اولین پیام رو بفرست.")),h("div",{className:"cbar"},fb,fi,i,h("button",{className:"btn",on:{click:send}},"ارسال")))}
 function members(){
 return h("div",{},S.admin?h("p",{className:"sub"},"گناه یه دسته از بین هفت‌تاست و لقب کنارش میاد. "+"فقط تو (ادمین) می‌تونی لقب بدی."):h("p",{className:"sub"},"لقب‌ها رو فقط ادمین تعیین می‌کنه."),
@@ -149,7 +149,7 @@ const ci=h("input",{placeholder:"لقب (کنار گناه نشون داده م�
 const ctl=S.admin?h("div",{},h("div",{className:"chips"},SINS.map(s=>h("button",{className:"chip",style:"--c:"+s.c,"aria-pressed":String(S.sins[n]===s.n),on:{click:()=>setS(S.sins[n]===s.n?"":s.n)}},s.n))),
 h("div",{className:"row"},ci,h("button",{className:"btn",on:{click:()=>setT(ci.value.trim())}},"ثبت لقب"),S.titles[n]?h("button",{className:"act",on:{click:()=>setT("")}},"پاک"):null)):null;
 const mine=!S.admin&&n===S.user?h("div",{className:"chips"},SINS.map(x=>h("button",{className:"chip",style:"--c:"+x.c,"aria-pressed":String(S.sins[n]===x.n),on:{click:()=>{rpc("app_set_my_sin",{...auth(),p_sin:S.sins[n]===x.n?"":x.n}).then(()=>{mv="";sync()}).catch(()=>{})}}},x.n))):null;
-return h("div",{className:"mem"},h("b",{},n),badge(n),ctl,mine)}))}
+return h("div",{className:"mem"},h("b",{style:"cursor:pointer",on:{click:()=>openProfile(n)}},n),badge(n),ctl,mine)}))}
 function listView(){
 const names=["group",...S.members.filter(n=>n!==S.user)];
 const last=n=>{const c=conv(n);return c[c.length-1]};
@@ -157,7 +157,7 @@ const ask=typeof Notification!=="undefined"&&Notification.permission==="default"
 return h("div",{},S.admin&&S.used>=838860800?h("div",{className:"box warn"},"فضای فایل‌ها "+fa(Math.round(S.used/1048576))+" مگابایت از ۱۰۰۰ پر شده. از صفحه‌ی «فایل‌ها» قدیمی‌ها رو پاک کن."):null,ask?h("button",{className:"btn",style:"margin-bottom:10px",on:{click:()=>{try{Notification.requestPermission().then(()=>render())}catch(e){}}}},"فعال کردن اعلان"):null,
 names.map(n=>{const g=n==="group",l=last(n),u=unreadN(n),col=g?"var(--accent)":sc(S.sins[n]||"");
 return h("button",{className:"crow",on:{click:()=>{cur=n;draft="";render(true)}}},
-h("span",{className:"av",style:"background:"+col},g?"گ":n.charAt(0)),
+g?h("span",{className:"av",style:"background:"+col},"گ"):avatarEl(n,col),
 h("span",{className:"cmid"},h("span",{className:"cname"},g?"گروه کلی":n,g?null:badge(n)),h("span",{className:"cprev"},l?(l.a===S.user?"تو: ":(g?l.a+": ":""))+l.x:"هنوز پیامی نیست")),
 h("span",{className:"cside"},l?h("span",{className:"time"},tm(l.t)):null,u?h("span",{className:"cnt"},fa(u)):(g?h("span",{className:"pin"},"اجباری"):null)))}))}
 let tt;
@@ -181,17 +181,32 @@ h("div",{className:"box"},ni,h("p",{className:"err"},err),h("button",{className:
 inv.map(v=>h("div",{className:"mem"},h("div",{className:"row",style:"justify-content:space-between"},h("b",{},v.name+(v.active?"":" (غیرفعال)")),h("span",{className:"code",dir:"ltr"},v.code)),
 v.is_admin?null:h("button",{className:"act",on:{click:()=>{rpc("app_set_active",{...auth(),p_target:v.name,p_active:!v.active}).then(()=>{inv=null;mv="";sync();render()}).catch(()=>{})}}},v.active?"لغو دسترسی":"فعال‌سازی دوباره"))))}
 function render(down){const a=document.getElementById("app");const inChat=!!(S.user&&cur&&!panel),E=()=>document.createDocumentFragment(),old=document.querySelector(".msgs"),stick=!old||old.scrollHeight-old.scrollTop-old.clientHeight<90;a.className=inChat?"chat":"";
-a.replaceChildren(inChat?E():h("div",{className:"top"},h("h1",{},"هفت گناه"),S.user?h("div",{},panel?h("button",{className:"act",on:{click:()=>{panel=false;err="";render(true)}}},"چت‌ها"):null,panel!=="members"?h("button",{className:"act",on:{click:()=>{panel="members";err="";render()}}},"اعضا"):null,S.admin&&panel!=="invites"?h("button",{className:"act",on:{click:()=>{panel="invites";err="";render()}}},"کد دعوت"):null,S.admin&&panel!=="files"?h("button",{className:"act",on:{click:()=>{panel="files";files=null;err="";render()}}},"فایل‌ها"):null,h("button",{className:"act",on:{click:()=>{logout()}}},"خروج"),h("button",{className:"act",on:{click:nextTheme}},"تم")):null),
+a.replaceChildren(inChat?E():h("div",{className:"top"},h("h1",{},"هفت گناه"),S.user?h("div",{},panel?h("button",{className:"act",on:{click:()=>{panel=false;err="";render(true)}}},"چت‌ها"):null,panel!=="members"?h("button",{className:"act",on:{click:()=>{panel="members";err="";render()}}},"اعضا"):null,h("button",{className:"act",on:{click:()=>openProfile(S.user)}},"پروفایل"),S.admin&&panel!=="invites"?h("button",{className:"act",on:{click:()=>{panel="invites";err="";render()}}},"کد دعوت"):null,S.admin&&panel!=="files"?h("button",{className:"act",on:{click:()=>{panel="files";files=null;err="";render()}}},"فایل‌ها"):null,h("button",{className:"act",on:{click:()=>{logout()}}},"خروج"),h("button",{className:"act",on:{click:nextTheme}},"تم")):null),
 inChat?E():h("p",{className:"sub"},S.user?(S.admin?"ادمین: ":"")+S.user:"پیام‌رسان خصوصی دوستان"),
-S.user?(panel==="files"&&S.admin?filesView():panel==="invites"&&S.admin?invitesView():panel?members():(cur?chat():listView())):login());
+S.user?(panel==="profile"?profileView():panel==="files"&&S.admin?filesView():panel==="invites"&&S.admin?invitesView():panel?members():(cur?chat():listView())):login());
 document.title=(S.user&&totalUnread()?"("+fa(totalUnread())+") ":"")+"هفت گناه";
 if(inChat){const m=document.querySelector(".msgs");if(m&&(down||stick))m.scrollTop=m.scrollHeight}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+let P={},profT=null,profName=null;
+function avatarEl(n,col,sz){const a=P[n]&&P[n].avatar,c=col||sc(S.sins[n]||""),z=sz?";width:"+sz+"px;height:"+sz+"px":"";
+return a?h("img",{className:"av",src:PUB+a,alt:n,style:"object-fit:cover"+z}):h("span",{className:"av",style:"background:"+c+z+(sz?";font-size:"+Math.round(sz/2.4)+"px":"")},n.charAt(0))}
+function openProfile(n){profName=n;panel="profile";err="";render()}
+async function loadProfiles(){try{const d=await rpc("app_profiles",auth());if(d.ok){P={};d.list.forEach(x=>P[x.name]=x);if(panel==="profile"||!cur)render()}}catch(e){}}
+function profileView(){const n=profName||S.user,me=n===S.user,p=P[n]||{};
+const bio=h("input",{maxLength:200,placeholder:"درباره‌ی خودت بنویس",value:p.bio||""});
+const fi=h("input",{type:"file",accept:"image/*",style:"display:none",on:{change:async()=>{const f=fi.files[0];fi.value="";if(!f)return;
+try{const blob=await shrink(f,512),s=await mrpc({action:"sign",type:"image/jpeg",size:blob.size});if(!s.ok)throw 0;
+const fd=new FormData();fd.append("cacheControl","3600");fd.append("",blob);if(!(await fetch(s.url,{method:"PUT",body:fd})).ok)throw 0;
+const d=await rpc("app_set_me",{...auth(),p_bio:null,p_avatar:s.path});if(!d.ok)throw 0;loadProfiles()}catch(e){toast("عکس عوض نشد","دوباره تلاش کن.",null)}}}});
+const save=()=>rpc("app_set_me",{...auth(),p_bio:bio.value,p_avatar:null}).then(()=>{loadProfiles();toast("ذخیره شد","پروفایلت به‌روز شد.",null)}).catch(()=>{});
+return h("div",{},h("div",{style:"display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0 16px"},avatarEl(n,null,110),h("b",{style:"font-size:1.3rem"},n),badge(n),p.bio&&!me?h("p",{className:"sub",style:"text-align:center"},p.bio):null),
+me?h("div",{className:"box"},h("button",{className:"btn",on:{click:()=>fi.click()}},"تغییر عکس"),fi,h("p",{className:"sub",style:"margin:10px 0 4px"},"درباره‌ی من"),bio,h("div",{className:"row"},h("button",{className:"btn",on:{click:save}},"ذخیره"),h("button",{className:"act",on:{click:()=>{panel="members";render()}}},"انتخاب گناه"))):
+h("button",{className:"btn",on:{click:()=>{cur=n;panel=false;draft="";render(true)}}},"پیام بده"))}
 const PUB=SB+"/storage/v1/object/public/chat/";
 let uploading=false,files=null;
 async function mrpc(o){const r=await fetch(SB+"/functions/v1/media",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({...o,name:cred.name,code:cred.code})});return r.json()}
-async function shrink(f){const bm=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/jpeg",0.8))}
+async function shrink(f,max=1600){const bm=await createImageBitmap(f);const k=Math.min(1,max/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/jpeg",0.8))}
 async function dl(m){try{const b=await (await fetch(PUB+m.mp)).blob();const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="sevensins-"+m.mp;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){window.open(PUB+m.mp)}}
 async function sendFile(f){const to=cur==="group"?null:cur,fail=(t,b)=>toast(t,b,cur||"group");
 if(!f.type.startsWith("image/")&&!f.type.startsWith("video/"))return fail("فایل رد شد","فقط عکس یا ویدیو.");
