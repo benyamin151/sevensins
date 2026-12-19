@@ -415,32 +415,46 @@ x.beginPath();x.moveTo(76,-12);x.lineTo(98,-3);x.lineTo(76,-4);x.fill();x.beginP
 else if(k==="sloth"){cap(x,-26,0,104,0,5,"#2a3a7a");x.fillStyle="#cdd8ff";x.shadowColor="#8fa8ff";x.shadowBlur=10;x.beginPath();x.moveTo(98,-3);x.quadraticCurveTo(150,-36,168,18);x.quadraticCurveTo(134,-8,104,6);x.fill();x.shadowBlur=0;x.strokeStyle="#ffe9a8";x.lineWidth=3;x.beginPath();x.arc(60,0,7,0,7);x.stroke()}
 else{cap(x,-14,0,70,0,6,"#2b1010");x.fillStyle="#8a1a1a";x.beginPath();x.moveTo(60,-4);x.lineTo(78,-30);x.lineTo(94,-22);x.lineTo(86,0);x.lineTo(94,22);x.lineTo(78,30);x.lineTo(60,4);x.fill();for(let i=0;i<5;i++){x.fillStyle=i%2?"#d6454599":"#150006";x.beginPath();x.arc(66+R()*30,-34-R()*(f.bo>0?30:14),4+R()*7,0,7);x.fill()}}
 x.restore()}
-let F3=0,PZ=null;
+let F3=0,PZ=null,PS=null;
 const CAM3={cx:400,dist:520,yaw:.4,pit:.2,fov:640};
 function P3(X,Y,Z){const x=X-CAM3.cx,y=Y-40,cy=Math.cos(CAM3.yaw),sy=Math.sin(CAM3.yaw),cp=Math.cos(CAM3.pit),sp=Math.sin(CAM3.pit),x1=x*cy+Z*sy,z1=-x*sy+Z*cy,y1=y*cp+z1*sp,z2=z1*cp-y*sp,k=CAM3.fov/(CAM3.dist+z2);return[GW/2+x1*k,GH*.64-y1*k,k,z2]}
-function sph(x,p,r,col){const q=P3(p[0],p[1],p[2]),R=r*q[2],g=x.createRadialGradient(q[0]-R*.35,q[1]-R*.4,R*.1,q[0],q[1],R);g.addColorStop(0,shade(col,.45));g.addColorStop(.6,col);g.addColorStop(1,shade(col,-.55));x.fillStyle=g;x.beginPath();x.arc(q[0],q[1],R,0,7);x.fill()}
-function cap3(x,a,b,r,col){const A=P3(a[0],a[1],a[2]),B=P3(b[0],b[1],b[2]),ra=r*A[2],rb=r*B[2],dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,g=x.createLinearGradient(A[0]-nx*ra,A[1]-ny*ra,A[0]+nx*ra,A[1]+ny*ra);
-g.addColorStop(0,shade(col,-.55));g.addColorStop(.35,shade(col,.35));g.addColorStop(1,shade(col,-.6));x.fillStyle=g;x.beginPath();x.moveTo(A[0]+nx*ra,A[1]+ny*ra);x.lineTo(B[0]+nx*rb,B[1]+ny*rb);x.lineTo(B[0]-nx*rb,B[1]-ny*rb);x.lineTo(A[0]-nx*ra,A[1]-ny*ra);x.closePath();x.fill();sph(x,b,r,col);sph(x,a,r,col)}
+const OUT="#0b0610";
+function sph(x,p,r,col){const q=P3(p[0],p[1],p[2]),R=r*q[2],X=q[0],Y=q[1];
+x.fillStyle=OUT;x.beginPath();x.arc(X,Y,R+1.8,0,7);x.fill();
+x.fillStyle=shade(col,-.3);x.beginPath();x.arc(X,Y,R,0,7);x.fill();
+x.fillStyle=col;x.beginPath();x.arc(X-R*.2,Y-R*.22,R*.72,0,7);x.fill();
+x.fillStyle="rgba(255,255,255,.55)";x.beginPath();x.arc(X-R*.38,Y-R*.42,R*.15,0,7);x.fill()}
+function cap3(x,a,b,r,col){const A=P3(a[0],a[1],a[2]),B=P3(b[0],b[1],b[2]),ra=Math.max(1,r*A[2]),rb=Math.max(1,r*B[2]),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1;let nx=-dy/L,ny=dx/L;if(nx>0){nx=-nx;ny=-ny}
+const poly=(u0,u1,c)=>{x.fillStyle=c;x.beginPath();x.moveTo(A[0]+nx*ra*u0,A[1]+ny*ra*u0);x.lineTo(B[0]+nx*rb*u0,B[1]+ny*rb*u0);x.lineTo(B[0]+nx*rb*u1,B[1]+ny*rb*u1);x.lineTo(A[0]+nx*ra*u1,A[1]+ny*ra*u1);x.closePath();x.fill()};
+const dots=(k,dxm,c)=>{x.fillStyle=c;[[A,ra],[B,rb]].forEach(([P,R])=>{x.beginPath();x.arc(P[0]+nx*R*dxm,P[1]+ny*R*dxm,R*k,0,7);x.fill()})};
+dots(1+1.8/ra,0,OUT);poly(1+1.8/ra,-1-1.8/ra,OUT);
+dots(1,0,shade(col,-.3));poly(1,-1,shade(col,-.3));
+dots(.75,.2,col);poly(.95,-.15,col);poly(.7,.35,shade(col,.3))}
 function plane(x,f,z){const d=f.f,Y=GY-f.y,o=P3(f.x,Y,z),a=P3(f.x+d,Y,z),b=P3(f.x,Y-1,z);x.transform(a[0]-o[0],a[1]-o[1],b[0]-o[0],b[1]-o[1],o[0],o[1])}
 function planeW(x,z,ax){const o=P3(ax,GY,z),a=P3(ax+1,GY,z),b=P3(ax,GY-1,z);x.transform(a[0]-o[0],a[1]-o[1],b[0]-o[0],b[1]-o[1],o[0],o[1]);x.translate(-ax,-GY)}
 function ikp(p,q,l1,l2,bd){let dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy)||1;const m=l1+l2-.5;if(d>m){dx*=m/d;dy*=m/d;d=m}const a=(l1*l1-l2*l2+d*d)/(2*d),hh=Math.sqrt(Math.max(0,l1*l1-a*a)),ux=dx/d,uy=dy/d;return[[p[0]+ux*a-uy*hh*bd,p[1]+uy*a+ux*hh*bd],[p[0]+dx,p[1]+dy]]}
 function box(x,cx,cz,w,h,col){const c=[],hw=w/2;for(const a of[-1,1])for(const b of[-1,1])for(const y of[0,h])c.push(P3(cx+a*hw,y,cz+b*hw));
 const FC=[[0,1,3,2,-.4],[4,5,7,6,-.1],[0,1,5,4,.05],[2,3,7,6,-.5],[1,3,7,5,.3]].map(f=>({f,z:(c[f[0]][3]+c[f[1]][3]+c[f[2]][3]+c[f[3]][3])/4})).sort((a,b)=>b.z-a.z);
 FC.forEach(o=>{const f=o.f;x.fillStyle=shade(col,f[4]);x.beginPath();x.moveTo(c[f[0]][0],c[f[0]][1]);for(let i=1;i<4;i++)x.lineTo(c[f[i]][0],c[f[i]][1]);x.closePath();x.fill()})}
-function drawArena(x){for(let i=-4;i<=11;i++)for(let j=-3;j<=2;j++){const X=i*80,Z=j*80,q=[P3(X,0,Z),P3(X+80,0,Z),P3(X+80,0,Z+80),P3(X,0,Z+80)];x.fillStyle=((i+j)&1)?"#2c1233":"#1d0c25";x.beginPath();x.moveTo(q[0][0],q[0][1]);for(let k=1;k<4;k++)x.lineTo(q[k][0],q[k][1]);x.closePath();x.fill()}
+function drawArena(x){for(let i=-4;i<=11;i++)for(let j=-3;j<=2;j++){const X=i*80,Z=j*80,q=[P3(X,0,Z),P3(X+80,0,Z),P3(X+80,0,Z+80),P3(X,0,Z+80)];x.fillStyle=((i+j)&1)?"#271030":"#230e2b";x.beginPath();x.moveTo(q[0][0],q[0][1]);for(let k=1;k<4;k++)x.lineTo(q[k][0],q[k][1]);x.closePath();x.fill()}
 x.strokeStyle="#d65f9a66";x.lineWidth=2;{const a=P3(-320,0,-240),b=P3(960,0,-240),c=P3(960,0,240),e=P3(-320,0,240);x.beginPath();x.moveTo(a[0],a[1]);[b,c,e].forEach(p=>x.lineTo(p[0],p[1]));x.closePath();x.stroke()}
 const T=Date.now()/1000;for(let i=-1;i<=10;i++){const X=i*90-60;box(x,X,270,40,230,"#3a2346");sph(x,[X,246,270],9+Math.sin(T*9+i)*1.5,"#ff9a3a")}}
 function drawF3(x,f){const L=LOOK[f.ch],d=f.f,Y=GY-f.y,ko=f.st==="ko",cr=f.st==="crouch",R0=Math.cos(-1.5),R1=Math.sin(-1.5);
 const W=(lx,ly,z)=>{if(cr){lx*=1.06;ly*=.7}if(ko){const a=lx*R0-ly*R1,b=lx*R1+ly*R0-12;lx=a;ly=b}return[f.x+d*lx,Y-ly,z]};
 F3=1;PZ=null;drawF2(x,f);F3=0;const Q=PZ;if(!Q)return;
-const{sx,hp,hd,fb,ff,hb,hf,lean}=Q,al=f.gh>0?.4:1,k0=P3(f.x,0,0),t=Date.now()/1000;
+const sm=(a,b)=>a?a.map((v,i)=>v+(b[i]-v)*.45):b.slice(),S0=f._s||(f._s={});
+S0.hb=sm(S0.hb,Q.hb);S0.hf=sm(S0.hf,Q.hf);S0.fb=sm(S0.fb,Q.fb);S0.ff=sm(S0.ff,Q.ff);
+if(f._k!==ko){f._k=ko;["hb","hf","fb","ff"].forEach(k=>S0[k]=Q[k].slice())}
+const{sx,hp,hd,lean}=Q,{hb,hf,fb,ff}=S0,al=f.gh>0?.4:1,k0=P3(f.x,0,0),t=Date.now()/1000;
 x.save();x.globalAlpha=.4;x.fillStyle="#000";x.beginPath();x.ellipse(k0[0],k0[1],34*k0[2],10*k0[2],0,0,7);x.fill();x.globalAlpha=al;
-const arm=(p,q,z,col)=>{const[e,h]=ikp(p,q,22,22,1);cap3(x,W(p[0],p[1],z),W(e[0],e[1],z),6,col);cap3(x,W(e[0],e[1],z),W(h[0],h[1],z),5.5,col);sph(x,W(h[0],h[1],z),5.5,L.sk)};
-const leg=(p,q,z,col)=>{const[e,h]=ikp(p,q,30,30,-1);cap3(x,W(p[0],p[1],z),W(e[0],e[1],z),8,col);cap3(x,W(e[0],e[1],z),W(h[0],h[1],z),7,col);sph(x,W(h[0],h[1],z),8,"#1a1a1a")};
+const arm=(p,q,z,col)=>{const[e,h]=ikp(p,q,23,23,1);cap3(x,W(p[0],p[1],z),W(e[0],e[1],z),6.5,col);cap3(x,W(e[0],e[1],z),W(h[0],h[1],z),5.6,col);sph(x,W(h[0],h[1],z),5.8,L.sk)};
+const leg=(p,q,z,col)=>{const[e,h]=ikp(p,q,31,31,-1);cap3(x,W(p[0],p[1],z),W(e[0],e[1],z),9,col);cap3(x,W(e[0],e[1],z),W(h[0],h[1],z),7.6,col);cap3(x,W(h[0],h[1],z),W(h[0]+11,Math.min(0,h[1]+1),z),6.2,"#1d1d22")};
 arm([sx-6,-94],hb,14,L.dk);leg([hp[0]-5,hp[1]],fb,8,L.dk);
 if(!ko&&(f.ch==="pride"||f.ch==="envy"||f.ch==="sloth")){x.save();plane(x,f,8);x.fillStyle=L.dk;x.beginPath();x.moveTo(sx-10,-98);x.quadraticCurveTo(-34-Math.sin(t*4)*4-lean,-60,-30+Math.sin(t*5)*5,-6);x.lineTo(-6,-10);x.lineTo(sx+6,-92);x.fill();x.restore()}
-cap3(x,W(hp[0],hp[1],0),W(sx,-92,0),f.ch==="gluttony"?20:15,L.cl);sph(x,W(sx,-92,15),9,L.cl);sph(x,W(sx,-92,-15),9,L.cl);sph(x,W(hd[0],hd[1],0),14,L.sk);
-x.save();plane(x,f,-6);F3=2;drawF2(x,f);F3=0;x.restore();
+const tw=f.ch==="gluttony"?21:16;
+cap3(x,W(hp[0],hp[1]+4,0),W(sx,-84,0),tw*.9,L.dk);cap3(x,W(sx*.7+hp[0]*.3,-70,0),W(sx,-92,0),tw,L.cl);
+sph(x,W(sx,-93,16),10,L.cl);sph(x,W(sx,-93,-16),10,L.cl);cap3(x,W(sx,-98,0),W(hd[0],hd[1]+10,0),5,L.sk);sph(x,W(hd[0],hd[1],0),15,L.sk);
+PS=S0;x.save();plane(x,f,-6);F3=2;drawF2(x,f);F3=0;x.restore();PS=null;
 leg([hp[0]+5,hp[1]],ff,-8,L.cl);arm([sx+6,-94],hf,-14,L.cl);x.restore()}
 function prevF(x,k){const sv={...CAM3};Object.assign(CAM3,{cx:0,dist:700,yaw:.5,pit:.12});const o=P3(0,0,0);x.save();x.translate(45-o[0],128-o[1]);drawF3(x,mkF(0,1,k,""));x.restore();Object.assign(CAM3,sv)}
 function drawF2(x,f){const L=LOOK[f.ch],d=f.f,t=Date.now()/1000,R=Math.random,C=CH[f.ch].c;
@@ -460,6 +474,7 @@ else if(f.st==="power"){const e=Math.min(1,P*1.4);if(f.pk==="c_lust"){wa=-2.4+3.
 else if(f.bd>0){hf=[10,-84];hb=[-6,-84]}
 const sx=lean,hp=[lean*.2,hy],hd=[sx*1.1,-118];
 if(F3===1){PZ={sx,hp,hd,fb,ff,hb,hf,lean};x.restore();return}
+if(F3===2&&PS){hb=PS.hb;hf=PS.hf;fb=PS.fb;ff=PS.ff}
 if(!F3&&(f.ch==="pride"||f.ch==="envy"||f.ch==="sloth")){x.fillStyle=L.dk;x.beginPath();x.moveTo(sx-10,-98);x.quadraticCurveTo(-34-Math.sin(t*4)*4-lean,-60,-30+Math.sin(t*5)*5,-6);x.lineTo(-6,-10);x.lineTo(sx+6,-92);x.fill()}
 const bh=limb(x,[sx-6,-94],hb,22,22,1,10,L.dk);limb(x,[hp[0]-5,hp[1]],fb,30,30,-1,13,L.dk);
 if(f.ch==="greed"){x.save();x.translate(bh[0],bh[1]);x.rotate(-.9);cap(x,0,0,34,0,4,"#ffd34d");x.restore()}
@@ -495,7 +510,7 @@ if(f.bd>0){x.globalAlpha=1;x.strokeStyle="#4fa86b";x.lineWidth=4;for(let k=0;k<3
 if(f.fg>0){x.globalAlpha=1;x.fillStyle="rgba(10,10,10,.6)";for(let k=0;k<8;k++){x.beginPath();x.arc((R()-.5)*90,-20-R()*100,14+R()*14,0,7);x.fill()}}
 x.restore()}
 function fxStart(o){if(!G)return;const k=o.k,col=CH[k.slice(2)].c,D={c_lust:24,c_sloth:36,w_sloth:70,c_envy:30}[k]||50;
-G.fx.push({...o,t:0,D});G.bn={t:(o.cp?"تقلید: ":"")+PN[k],c:col,l:80};G.fl={c:col,l:14};G.sh=Math.min(14,G.sh+10);if(k==="w_sloth")G.ts=180}
+G.fx.push({...o,t:0,D});G.bn={t:(o.cp?"تقلید: ":"")+PN[k],c:col,l:80};G.fl={c:col,l:14};G.sh=Math.min(5,G.sh+2);if(k==="w_sloth")G.ts=180}
 function drawFx(x){G.fx.forEach(e=>{const p=e.t/e.D,k=e.k,col=CH[k.slice(2)].c,R=Math.random;x.save();planeW(x,0,e.x);x.globalAlpha=Math.max(0,1-p);x.strokeStyle=col;x.fillStyle=col;x.lineWidth=6;
 const ring=(X,Y,r)=>{x.beginPath();x.arc(X,Y,r,0,7);x.stroke()},dot=(X,Y,r)=>{x.beginPath();x.arc(X,Y,r,0,7);x.fill()};
 if(k==="c_pride"){ring(e.x,e.y-60,40+p*260);ring(e.x,e.y-60,20+p*160);for(let i=0;i<14;i++)dot(e.x+Math.cos(i)*p*180,e.y-60-p*120+Math.sin(i*3)*30,4)}
@@ -513,10 +528,10 @@ else if(k==="w_gluttony"){const g=Math.min(1,p*3)*38;x.fillStyle="#d9d9e6";for(l
 x.restore()})}
 function gdraw(){if(!G)return;const c=G.cv,x=c.getContext("2d"),r=window.devicePixelRatio||1,W=Math.round(c.clientWidth*r),H=Math.round(c.clientHeight*r);
 if(c.width!==W||c.height!==H){c.width=W;c.height=H}
-G.F.forEach(f=>{if(f.ph!==undefined&&f.hp<f.ph){G.sp.push({x:f.x,y:f.y-70,t:0});G.sh=Math.min(14,G.sh+(f.ph-f.hp)*.5)}f.ph=f.hp;f.mv=Math.abs(f.x-(f.px===undefined?f.x:f.px))>.3;f.px=f.x});
+G.F.forEach(f=>{if(f.ph!==undefined&&f.hp<f.ph){G.sp.push({x:f.x,y:f.y-70,t:0});G.sh=Math.min(5,G.sh+(f.ph-f.hp)*.15)}f.ph=f.hp;f.mv=Math.abs(f.x-(f.px===undefined?f.x:f.px))>.3;f.px=f.x});
 x.setTransform(W/GW,0,0,H/GH,0,0);x.clearRect(0,0,GW,GH);
 x.save();if(G.sh>.5){x.translate((Math.random()-.5)*G.sh,(Math.random()-.5)*G.sh);G.sh*=.85}else G.sh=0;
-{const sep=Math.abs(G.F[0].x-G.F[1].x),td=Math.max(430,sep*.95+130),tc=(G.F[0].x+G.F[1].x)/2;CAM3.dist+=(td-CAM3.dist)*.08;CAM3.cx+=(tc-CAM3.cx)*.1;CAM3.yaw=.4+Math.sin(Date.now()/2500)*.05}
+{const sep=Math.abs(G.F[0].x-G.F[1].x),td=Math.max(470,Math.min(640,sep*.55+300)),tc=(G.F[0].x+G.F[1].x)/2;CAM3.dist+=(td-CAM3.dist)*.04;CAM3.cx+=(tc-CAM3.cx)*.06;CAM3.yaw=.42}
 const g=x.createLinearGradient(0,0,0,GH);g.addColorStop(0,"#120a1c");g.addColorStop(.6,"#2c1230");g.addColorStop(1,"#4a1c2c");x.fillStyle=g;x.fillRect(-500,-400,GW+1000,GH+800);
 x.fillStyle="#ffe9c8";x.beginPath();x.arc(640,70,34,0,7);x.fill();x.fillStyle="#2c123066";x.beginPath();x.arc(630,62,8,0,7);x.arc(652,84,5,0,7);x.fill();
 x.fillStyle="#1a0c24";x.beginPath();x.moveTo(-20,GY);[[80,230],[170,290],[260,200],[360,280],[470,210],[580,285],[690,220],[820,270]].forEach(p=>x.lineTo(p[0],p[1]));x.lineTo(GW+20,GY);x.fill();
