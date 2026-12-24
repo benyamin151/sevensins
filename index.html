@@ -34,6 +34,7 @@ main.chat{height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inse
 .gb.big{width:82px;height:82px;border-color:var(--accent)}
 .gb{position:relative}
 .gb.cool{opacity:.6}
+@keyframes pulse{50%{opacity:.3}}
 .gb.w2{--ring:#6fd6ff}
 .pad{background:linear-gradient(#2c2f36d9,#121418d9);border:2px solid #0009;border-radius:30px;padding:12px;box-shadow:0 6px 18px #000a,inset 0 2px 0 #fff2}
 .dp{position:relative;width:150px;height:150px;touch-action:none;user-select:none}
@@ -131,6 +132,7 @@ d.msgs.forEach(m=>{rev=Math.max(rev,m.rev);const i=S.msgs.findIndex(x=>x.id===m.
 if(m.deleted){if(i>=0)S.msgs.splice(i,1);return}
 if(i>=0)return;const o={id:m.id,a:m.sender,to:m.recipient,x:m.body,t:Date.parse(m.at),mp:m.mp,mt:m.mt,ms:m.ms};S.msgs.push(o);if(o.a!==S.user)fresh.push(o)});
 S.msgs.sort((a,b)=>a.t-b.t);
+fresh.forEach(o=>{const mm=callRe.exec(o.x||"");if(mm&&o.to===S.user&&was&&Date.now()+(S.skew||0)-o.t<40000)incoming(o.a,mm[1])});
 const t=fresh[fresh.length-1];
 if(was&&t&&!(cur===(t.to?t.a:"group")&&!panel&&!document.hidden))notify(t);
 inited=true;
@@ -159,9 +161,9 @@ const conv=n=>S.msgs.filter(m=>n==="group"?!m.to:((m.a===S.user&&m.to===n)||(m.a
 const unreadN=n=>{const sm=seenMap();return conv(n).filter(m=>m.a!==S.user&&m.t>(sm[n]||0)).length};
 const totalUnread=()=>["group",...S.members.filter(n=>n!==S.user)].reduce((s,n)=>s+unreadN(n),0);
 function bubble(m,i,arr){const me=m.a===S.user,p=arr[i-1],same=p&&p.a===m.a;
-const mediaEl=m.mp?h("div",{className:"media"},m.mt==="image"?h("img",{src:PUB+m.mp,loading:"lazy",alt:"عکس",on:{click:()=>window.open(PUB+m.mp)}}):h("video",{src:PUB+m.mp,controls:true,preload:"metadata",playsInline:true}),h("button",{className:"del",style:"margin:4px 0",on:{click:()=>dl(m)}},"دانلود")):null;
+const mediaEl=m.mp?h("div",{className:"media"},m.mt==="image"?h("img",{src:PUB+m.mp,loading:"lazy",alt:"عکس",on:{click:()=>window.open(PUB+m.mp)}}):m.mt==="audio"?h("audio",{src:PUB+m.mp,controls:true,preload:"none",style:"width:210px;max-width:100%"}):h("video",{src:PUB+m.mp,controls:true,preload:"metadata",playsInline:true}),h("button",{className:"del",style:"margin:4px 0",on:{click:()=>dl(m)}},"دانلود")):null;
 const del=(me||S.admin)?h("button",{className:"del","aria-label":"حذف پیام",on:{click:()=>{S.msgs=S.msgs.filter(x=>x.id!==m.id);render();(m.mp?mrpc({action:"remove",id:m.id}):rpc("app_delete",{...auth(),p_id:m.id})).then(sync).catch(()=>{})}}},"حذف"):null;
-return h("div",{className:"msg"+(me?" me":""),style:"--t:"+sc(S.sins[m.a]||"")+(same?";margin-top:-6px":"")},same?null:h("div",{className:"who",style:"cursor:pointer",on:{click:()=>openProfile(m.a)}},m.a,badge(m.a)),mediaEl,m.x?h("p",{},m.x):null,gameBtn(m),h("div",{className:"time"},tm(m.t),del))}
+return h("div",{className:"msg"+(me?" me":""),style:"--t:"+sc(S.sins[m.a]||"")+(same?";margin-top:-6px":"")},same?null:h("div",{className:"who",style:"cursor:pointer",on:{click:()=>openProfile(m.a)}},m.a,badge(m.a)),mediaEl,m.mt==="audio"?h("div",{className:"time"},"پیام صوتی · "+m.x+" ثانیه"):callRe.test(m.x||"")?callBubble(m):m.x?h("p",{},m.x):null,gameBtn(m),h("div",{className:"time"},tm(m.t),del))}
 function chat(){
 const i=h("input",{placeholder:"پیام بنویس",maxLength:500,value:draft});
 const send=()=>{const x=i.value.trim();if(!x)return;draft="";i.value="";rpc("app_send",{...auth(),p_to:cur==="group"?null:cur,p_body:x}).then(d=>{if(!d.ok){draft=x;toast("ارسال نشد","دوباره تلاش کن.",cur)}sync()}).catch(()=>{draft=x;toast("ارسال نشد","اینترنت رو چک کن.",cur)})};
@@ -172,8 +174,8 @@ markSeen(cur);
 
 
 const fi=h("input",{type:"file",accept:"image/*,video/*",style:"display:none",on:{change:()=>{const f=fi.files[0];fi.value="";if(f)sendFile(f)}}});const fb=h("button",{className:"act","aria-label":"پیوست",on:{click:()=>fi.click()}},uploading?"…":"📎");
-const head=h("div",{className:"head row"},h("button",{className:"act",on:{click:()=>{cur=null;draft="";render()}}},"› برگشت"),h("b",{style:cur==="group"?"":"cursor:pointer",on:{click:()=>{if(cur!=="group")openProfile(cur)}}},cur==="group"?"گروه کلی ("+fa(S.members.length)+" عضو)":cur),cur!=="group"?badge(cur):null,cur!=="group"?h("span",{id:"seenTxt",className:"time",style:"margin-inline-start:8px"},seenText(cur)):null);
-return h("div",{className:"cv"},head,h("div",{className:"msgs"},list.length?list.map(bubble):h("p",{className:"sub"},cur==="group"?"هنوز پیامی نیست.":"هنوز با "+cur+" پیامی نداری. اولین پیام رو بفرست.")),h("div",{className:"cbar"},fb,fi,i,h("button",{className:"btn",on:{click:send}},"ارسال")))}
+const head=h("div",{className:"head row"},h("button",{className:"act",on:{click:()=>{cur=null;draft="";render()}}},"› برگشت"),h("b",{style:cur==="group"?"":"cursor:pointer",on:{click:()=>{if(cur!=="group")openProfile(cur)}}},cur==="group"?"گروه کلی ("+fa(S.members.length)+" عضو)":cur),cur!=="group"?badge(cur):null,cur!=="group"?h("span",{id:"seenTxt",className:"time",style:"margin-inline-start:8px"},seenText(cur)):null,cur!=="group"?h("button",{className:"act","aria-label":"تماس صوتی",innerHTML:PH,style:"margin-inline-start:auto",on:{click:()=>startCall(cur)}}):null);
+return h("div",{className:"cv"},head,h("div",{className:"msgs"},list.length?list.map(bubble):h("p",{className:"sub"},cur==="group"?"هنوز پیامی نیست.":"هنوز با "+cur+" پیامی نداری. اولین پیام رو بفرست.")),h("div",{className:"cbar"},...(RC?[recBar()]:[fb,fi,i,micBtn(),h("button",{className:"btn",on:{click:send}},"ارسال")])))}
 function members(){
 return h("div",{},S.admin?h("p",{className:"sub"},"گناه یه دسته از بین هفت‌تاست و لقب کنارش میاد. "+"فقط تو (ادمین) می‌تونی لقب بدی."):h("p",{className:"sub"},"لقب‌ها رو فقط ادمین تعیین می‌کنه."),
 S.members.map(n=>{
@@ -191,7 +193,7 @@ return h("div",{},S.admin&&S.used>=838860800?h("div",{className:"box warn"},"ف�
 names.map(n=>{const g=n==="group",l=last(n),u=unreadN(n),col=g?"var(--accent)":sc(S.sins[n]||"");
 return h("button",{className:"crow",on:{click:()=>{cur=n;draft="";render(true)}}},
 g?h("span",{className:"av",style:"background:"+col},"گ"):h("span",{style:"position:relative;display:flex"},avatarEl(n,col),seenText(n)==="آنلاین"?h("span",{style:"position:absolute;bottom:0;inset-inline-end:0;width:12px;height:12px;border-radius:50%;background:#3ddc84;border:2px solid var(--bg)"}):null),
-h("span",{className:"cmid"},h("span",{className:"cname"},g?"گروه کلی":n,g?null:badge(n)),h("span",{className:"cprev"},l?(l.a===S.user?"تو: ":(g?l.a+": ":""))+l.x:"هنوز پیامی نیست")),
+h("span",{className:"cmid"},h("span",{className:"cname"},g?"گروه کلی":n,g?null:badge(n)),h("span",{className:"cprev"},l?(l.a===S.user?"تو: ":(g?l.a+": ":""))+(l.mt==="audio"?"پیام صوتی":l.mt==="image"?"عکس":l.mt==="video"?"ویدیو":callRe.test(l.x||"")?"تماس صوتی":l.x):"هنوز پیامی نیست")),
 h("span",{className:"cside"},l?h("span",{className:"time"},tm(l.t)):null,u?h("span",{className:"cnt"},fa(u)):(g?h("span",{className:"pin"},"اجباری"):null)))}))}
 let tt;
 function toast(t,b,n){const o=document.getElementById("toast");if(o)o.remove();
@@ -266,7 +268,7 @@ const del=ids=>mrpc({action:"remove",ids}).then(()=>{files=null;sync();render()}
 return h("div",{},h("p",{className:"sub"},"مصرف: "+fa(Math.round((S.used||0)/1048576))+" مگابایت از ۱۰۰۰"),
 old.length?h("button",{className:"btn",style:"margin-bottom:10px",on:{click:()=>del(old.map(f=>f.id))}},"پاک کردن "+fa(old.length)+" فایل قدیمی‌تر از ۳۰ روز"):null,
 files.length?null:h("p",{className:"sub"},"فایلی نیست."),
-files.map(f=>h("div",{className:"mem"},h("div",{className:"row",style:"justify-content:space-between"},h("b",{},(f.type==="image"?"عکس":"ویدیو")+" · "+f.sender),h("span",{className:"time"},fa((f.size/1048576).toFixed(1))+" MB")),h("button",{className:"act",on:{click:()=>del([f.id])}},"پاک کردن"))))}
+files.map(f=>h("div",{className:"mem"},h("div",{className:"row",style:"justify-content:space-between"},h("b",{},(f.type==="image"?"عکس":f.type==="audio"?"صدا":"ویدیو")+" · "+f.sender),h("span",{className:"time"},fa((f.size/1048576).toFixed(1))+" MB")),h("button",{className:"act",on:{click:()=>del([f.id])}},"پاک کردن"))))}
 let home="chats",posts=null;
 function homeView(){const t=(k,l)=>h("button",{className:"chip","aria-pressed":String(home===k),on:{click:()=>{home=k;render()}}},l);
 return h("div",{},h("div",{style:"display:flex;gap:6px;margin-bottom:10px"},t("chats","چت‌ها"),t("explore","اکسپلور"),t("game","بازی")),home==="explore"?exploreView():home==="game"?gameView():listView())}
@@ -681,6 +683,52 @@ else if(ev==="s"&&G.m){p.a.forEach((v,k)=>{const f=G.F[k];f.tx=v[0];f.ty=v[1];f.
 const es=p.e||[];if(G.evs===undefined)G.evs=es.length?es[es.length-1].n:0;else es.forEach(o=>{if(o.n>G.evs){G.evs=o.n;fxStart(o)}})}
 else if(ev==="bye"){gmsg("میزبان بازی رو ترک کرد.");G.m=null}},
 ()=>g.r.send("hi",{name:S.user,ch,wp}),()=>gmsg("اتصال برقرار نشد. کد رو چک کن."));setTimeout(()=>{if(G&&G.role==="guest"&&!G.m)gmsg("اتاق پیدا نشد یا میزبان آماده نیست.")},8000)}
+const PH='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
+const MIC='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const callRe=/^تماس صوتی: ([A-Z0-9]{6})$/,TURNS=[];
+let RC=null,RT=null,CALL=null,ringI=null,AC=null;
+const fmtT=sec=>fa(Math.floor(sec/60))+":"+(sec%60<10?"۰":"")+fa(sec%60);
+function micBtn(){return h("button",{className:"act","aria-label":"پیام صوتی",innerHTML:MIC,on:{click:recStart}})}
+function recBar(){return h("div",{style:"display:flex;align-items:center;gap:10px;width:100%"},h("span",{style:"width:10px;height:10px;border-radius:50%;background:#e33;animation:pulse 1s infinite"}),h("b",{id:"rtime"},"۰:۰۰"),h("span",{style:"flex:1"}),h("button",{className:"act",on:{click:recCancel}},"لغو"),h("button",{className:"btn",on:{click:recSend}},"ارسال"))}
+async function recStart(){if(RC)return;try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),mt=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":"",mr=new MediaRecorder(st,mt?{mimeType:mt}:{}),ch=[];
+mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+RC={mr,st,ch,t0:Date.now(),cancel:false,to:cur==="group"?null:cur};
+mr.onstop=()=>{const r=RC;st.getTracks().forEach(t=>t.stop());clearInterval(RT);RC=null;if(!r.cancel&&r.ch.length&&Date.now()-r.t0>600)sendVoice(new Blob(r.ch,{type:(mr.mimeType||"audio/webm").split(";")[0]}),Math.round((Date.now()-r.t0)/1000),r.to);else render()};
+mr.start();clearInterval(RT);RT=setInterval(()=>{const e=document.getElementById("rtime");if(e&&RC)e.textContent=fmtT(Math.round((Date.now()-RC.t0)/1000))},250);render()}
+catch(e){toast("میکروفون","اجازه‌ی میکروفون لازمه.",null)}}
+function recCancel(){if(RC){RC.cancel=true;RC.mr.stop()}}
+function recSend(){if(RC)RC.mr.stop()}
+async function sendVoice(blob,dur,to){uploading=true;render();
+try{const type=blob.type||"audio/webm",s=await mrpc({action:"sign",type,size:blob.size});if(!s.ok)throw s.error||1;const fd=new FormData();fd.append("cacheControl","3600");fd.append("",blob);if(!(await fetch(s.url,{method:"PUT",body:fd})).ok)throw 1;
+const d=await rpc("app_send_media",{...auth(),p_to:to,p_body:String(dur),p_path:s.path,p_type:"audio",p_size:blob.size});if(!d.ok)throw 1;sync()}
+catch(e){toast(e==="full"?"فضا پر است":"ارسال نشد","پیام صوتی نرفت.",cur||"group")}finally{uploading=false;render()}}
+function callBubble(m){const r=callRe.exec(m.x),fr=Date.now()+(S.skew||0)-m.t<40000;return h("div",{style:"display:flex;align-items:center;gap:8px"},h("span",{innerHTML:PH}),h("span",{},"تماس صوتی"),(r&&m.a!==S.user&&fr&&m.to===S.user&&!CALL)?h("button",{className:"btn",style:"padding:4px 12px",on:{click:()=>answerCall(m.a,r[1])}},"پاسخ"):null)}
+function ring(on){clearInterval(ringI);if(!on)return;const beep=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=480;g.gain.value=.15;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.4);if(navigator.vibrate)navigator.vibrate([300,150,300])}catch(e){}};beep();ringI=setInterval(beep,1800)}
+const cbtn=(label,cls,fn)=>h("button",{className:"gb "+cls,innerHTML:"<span>"+label+"</span>",on:{click:fn}});
+function callUI(sub,btns){let o=document.getElementById("call");if(!o){o=h("div",{id:"call",className:"modal",style:"background:#0b0610f2;flex-direction:column;gap:14px;color:#fff;text-align:center;z-index:50"});document.body.append(o)}
+o.replaceChildren(avatarEl(CALL.peer,null,96),h("b",{style:"font-size:1.4rem"},CALL.peer),h("div",{id:"csub"},sub),h("div",{className:"row",style:"gap:18px;margin-top:20px;justify-content:center"},btns))}
+async function getMic(){try{CALL.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});return true}catch(e){endCall("bye","اجازه‌ی میکروفون لازمه.");return false}}
+async function startCall(to){if(CALL||G)return;const code=Array.from(crypto.getRandomValues(new Uint32Array(6)),x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("");CALL={role:"caller",peer:to,code,q:[]};
+callUI("در حال تماس…",[cbtn("قطع","r",()=>endCall("bye"))]);if(!await getMic())return;
+CALL.r=rt(code,sig,()=>rpc("app_send",{...auth(),p_to:to,p_body:"تماس صوتی: "+code}).catch(()=>{}),()=>endCall(null,"اتصال برقرار نشد."));
+CALL.to=setTimeout(()=>{if(CALL&&!CALL.on)endCall("bye","پاسخی نداد.")},45000);ring(true)}
+function incoming(from,code){if(CALL||G)return;CALL={role:"callee",peer:from,code,q:[]};callUI("تماس صوتی ورودی",[cbtn("رد","r",()=>endCall("decline")),cbtn("پاسخ","gr",()=>answerCall(from,code))]);ring(true);CALL.to=setTimeout(()=>{if(CALL&&!CALL.on&&!CALL.r)endCall(null)},40000)}
+async function answerCall(from,code){if(CALL&&CALL.r)return;if(!CALL)CALL={role:"callee",peer:from,code,q:[]};ring(false);clearTimeout(CALL.to);callUI("در حال اتصال…",[cbtn("قطع","r",()=>endCall("bye"))]);if(!await getMic())return;
+CALL.r=rt(code,sig,()=>CALL&&CALL.r&&CALL.r.send("hi",{}),()=>endCall(null,"اتصال برقرار نشد."))}
+function mkPC(){const pc=CALL.pc=new RTCPeerConnection({iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"]},...TURNS]});CALL.st.getTracks().forEach(t=>pc.addTrack(t,CALL.st));
+pc.onicecandidate=e=>{if(e.candidate&&CALL&&CALL.r)CALL.r.send("ice",e.candidate.toJSON())};
+pc.ontrack=e=>{let a=document.getElementById("rem");if(!a){a=h("audio",{id:"rem",autoplay:true,playsInline:true});document.body.append(a)}a.srcObject=e.streams[0];a.play().catch(()=>{})};
+pc.onconnectionstatechange=()=>{if(!CALL)return;const st=pc.connectionState;
+if(st==="connected"&&!CALL.on){CALL.on=true;clearTimeout(CALL.to);ring(false);CALL.t0=Date.now();const mb=cbtn("بی‌صدا","bl",()=>{const t=CALL.st.getAudioTracks()[0];t.enabled=!t.enabled;mb.firstChild.textContent=t.enabled?"بی‌صدا":"صدادار"});callUI("۰:۰۰",[mb,cbtn("قطع","r",()=>endCall("bye"))]);CALL.tick=setInterval(()=>{const e=document.getElementById("csub");if(e&&CALL)e.textContent=fmtT(Math.round((Date.now()-CALL.t0)/1000))},500)}
+else if(st==="failed")endCall("bye","اتصال برقرار نشد. ممکنه شبکه‌ها اجازه‌ی تماس مستقیم ندن.")}}
+async function flushQ(){while(CALL&&CALL.pc&&CALL.q.length)try{await CALL.pc.addIceCandidate(CALL.q.shift())}catch(e){}}
+async function sig(ev,p){if(!CALL)return;try{
+if(ev==="hi"&&CALL.role==="caller"&&!CALL.pc){mkPC();const o=await CALL.pc.createOffer();await CALL.pc.setLocalDescription(o);CALL.r.send("offer",{sdp:o.sdp,type:o.type})}
+else if(ev==="offer"&&CALL.role==="callee"&&!CALL.pc){mkPC();await CALL.pc.setRemoteDescription(p);await flushQ();const a=await CALL.pc.createAnswer();await CALL.pc.setLocalDescription(a);CALL.r.send("answer",{sdp:a.sdp,type:a.type})}
+else if(ev==="answer"&&CALL.pc&&!CALL.pc.remoteDescription){await CALL.pc.setRemoteDescription(p);await flushQ()}
+else if(ev==="ice"){if(CALL.pc&&CALL.pc.remoteDescription)await CALL.pc.addIceCandidate(p);else CALL.q.push(p)}
+else if(ev==="bye")endCall(null,"تماس تموم شد.");else if(ev==="decline")endCall(null,"تماس رد شد.")}catch(e){}}
+function endCall(sendEv,msg){const c=CALL;if(!c)return;CALL=null;ring(false);clearTimeout(c.to);clearInterval(c.tick);try{if(sendEv&&c.r)c.r.send(sendEv,{})}catch(e){}setTimeout(()=>{try{c.r&&c.r.close()}catch(e){}},400);try{c.pc&&c.pc.close()}catch(e){}if(c.st)c.st.getTracks().forEach(t=>t.stop());const a=document.getElementById("rem");if(a)a.remove();const o=document.getElementById("call");if(o)o.remove();if(msg)toast("تماس صوتی",msg,null)}
 const THEMES=["dark","midnight","forest","ember","light"];
 function applyTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("ss3t",t)}catch(e){}const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()||"#170d12"}
 function nextTheme(){const c=document.documentElement.dataset.theme||"dark";applyTheme(THEMES[(THEMES.indexOf(c)+1)%THEMES.length])}

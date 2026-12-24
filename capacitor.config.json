@@ -1,0 +1,12 @@
+{
+  "appId": "com.sevensins.app",
+  "appName": "هفت گناه",
+  "webDir": "www",
+  "server": {
+    "url": "https://benyamin151.github.io/sevensins/",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
