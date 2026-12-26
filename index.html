@@ -114,11 +114,11 @@ const EMPTY=()=>({user:null,admin:false,members:[],titles:{},sins:{},invites:[],
 let S=EMPTY(),panel=false,err="",cur=null,draft="",inited=false,cred=null,rev=0,mv="",pollT=null,busy=false,again=false,inv=null;
 const SB="https://ncaxoqrabetkfzobrpsv.supabase.co",KEY="sb_publishable_gHHHefsMD0-lH8CgtavzVw_cWn1eKxZ";
 const auth=()=>({p_name:cred.name,p_code:cred.code});
-async function rpc(fn,args){const r=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});if(!r.ok)throw new Error(r.status);return r.json()}
-function load(){try{cred=JSON.parse(localStorage.getItem("ss3c")||"null")}catch(e){cred=null}if(cred){S.user=cred.name;S.admin=!!cred.admin;start()}}
+async function rpc(fn,args){let r;try{r=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(args)})}catch(e){setOnline(false);throw e}setOnline(true);if(!r.ok)throw new Error(r.status);return r.json()}
+function load(){try{cred=JSON.parse(localStorage.getItem("ss3c")||"null")}catch(e){cred=null}if(cred){S.user=cred.name;S.admin=!!cred.admin;loadCache();obLoad();start()}}
 function save(){}
 function start(){clearInterval(pollT);sync();pollT=setInterval(sync,5000);loadProfiles();clearInterval(profT);profT=setInterval(loadProfiles,60000);loadSeen();clearInterval(seenT);seenT=setInterval(()=>{if(!document.hidden)loadSeen()},30000)}
-function logout(){cred=null;clearInterval(pollT);try{localStorage.removeItem("ss3c")}catch(e){}S=EMPTY();rev=0;mv="";panel=false;cur=null;inited=false;inv=null;render()}
+function logout(){const ck=cacheKey();cred=null;clearInterval(pollT);OB=[];try{localStorage.removeItem("ss3c");localStorage.removeItem(ck)}catch(e){}S=EMPTY();rev=0;mv="";panel=false;cur=null;inited=false;inv=null;render()}
 function rr(down){const t=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".cbar");render(down);if(t){const c=document.querySelector(".cbar input");if(c)c.focus()}}
 async function sync(){if(!cred)return;if(busy){again=true;return}busy=true;
 try{const d=await rpc("app_sync",{...auth(),p_rev:rev,p_mv:mv});
@@ -136,6 +136,7 @@ fresh.forEach(o=>{const mm=callRe.exec(o.x||"");if(mm&&o.to===S.user&&was&&Date.
 const t=fresh[fresh.length-1];
 if(was&&t&&!(cur===(t.to?t.a:"group")&&!panel&&!document.hidden))notify(t);
 inited=true;
+if(d.msgs.length||d.members)saveCache();
 if(!was||d.members||(d.msgs.length&&!panel))rr(!!cur&&d.msgs.length>0)}
 catch(e){}finally{busy=false;if(again){again=false;sync()}}}
 function tm(t){return new Date(t).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})}
@@ -163,10 +164,10 @@ const totalUnread=()=>["group",...S.members.filter(n=>n!==S.user)].reduce((s,n)=
 function bubble(m,i,arr){const me=m.a===S.user,p=arr[i-1],same=p&&p.a===m.a;
 const mediaEl=m.mp?h("div",{className:"media"},m.mt==="image"?h("img",{src:PUB+m.mp,loading:"lazy",alt:"عکس",on:{click:()=>window.open(PUB+m.mp)}}):m.mt==="audio"?h("audio",{src:PUB+m.mp,controls:true,preload:"none",style:"width:210px;max-width:100%"}):h("video",{src:PUB+m.mp,controls:true,preload:"metadata",playsInline:true}),h("button",{className:"del",style:"margin:4px 0",on:{click:()=>dl(m)}},"دانلود")):null;
 const del=(me||S.admin)?h("button",{className:"del","aria-label":"حذف پیام",on:{click:()=>{S.msgs=S.msgs.filter(x=>x.id!==m.id);render();(m.mp?mrpc({action:"remove",id:m.id}):rpc("app_delete",{...auth(),p_id:m.id})).then(sync).catch(()=>{})}}},"حذف"):null;
-return h("div",{className:"msg"+(me?" me":""),style:"--t:"+sc(S.sins[m.a]||"")+(same?";margin-top:-6px":"")},same?null:h("div",{className:"who",style:"cursor:pointer",on:{click:()=>openProfile(m.a)}},m.a,badge(m.a)),mediaEl,m.mt==="audio"?h("div",{className:"time"},"پیام صوتی · "+m.x+" ثانیه"):callRe.test(m.x||"")?callBubble(m):m.x?h("p",{},m.x):null,gameBtn(m),h("div",{className:"time"},tm(m.t),del))}
+return h("div",{className:"msg"+(me?" me":""),style:"--t:"+sc(S.sins[m.a]||"")+(same?";margin-top:-6px":"")},same?null:h("div",{className:"who",style:"cursor:pointer",on:{click:()=>openProfile(m.a)}},m.a,badge(m.a)),mediaEl,m.mt==="audio"?h("div",{className:"time"},"پیام صوتی · "+m.x+" ثانیه"):callRe.test(m.x||"")?callBubble(m):m.x?h("p",{},m.x):null,gameBtn(m),h("div",{className:"time"},tm(m.t),m.pend?" · در انتظار ارسال":"",del))}
 function chat(){
 const i=h("input",{placeholder:"پیام بنویس",maxLength:500,value:draft});
-const send=()=>{const x=i.value.trim();if(!x)return;draft="";i.value="";rpc("app_send",{...auth(),p_to:cur==="group"?null:cur,p_body:x}).then(d=>{if(!d.ok){draft=x;toast("ارسال نشد","دوباره تلاش کن.",cur)}sync()}).catch(()=>{draft=x;toast("ارسال نشد","اینترنت رو چک کن.",cur)})};
+const send=()=>{const x=i.value.trim();if(!x)return;draft="";i.value="";rpc("app_send",{...auth(),p_to:cur==="group"?null:cur,p_body:x}).then(d=>{if(!d.ok){draft=x;toast("ارسال نشد","دوباره تلاش کن.",cur)}sync()}).catch(()=>{if(!ONL)queueText(x);else{draft=x;toast("ارسال نشد","دوباره تلاش کن.",cur)}})};
 i.addEventListener("keydown",e=>{if(e.key==="Enter")send()});i.addEventListener("input",()=>{draft=i.value});
 const list=S.msgs.filter(m=>cur==="group"?!m.to:((m.a===S.user&&m.to===cur)||(m.a===cur&&m.to===S.user)));
 markSeen(cur);
@@ -729,6 +730,15 @@ else if(ev==="answer"&&CALL.pc&&!CALL.pc.remoteDescription){await CALL.pc.setRem
 else if(ev==="ice"){if(CALL.pc&&CALL.pc.remoteDescription)await CALL.pc.addIceCandidate(p);else CALL.q.push(p)}
 else if(ev==="bye")endCall(null,"تماس تموم شد.");else if(ev==="decline")endCall(null,"تماس رد شد.")}catch(e){}}
 function endCall(sendEv,msg){const c=CALL;if(!c)return;CALL=null;ring(false);clearTimeout(c.to);clearInterval(c.tick);try{if(sendEv&&c.r)c.r.send(sendEv,{})}catch(e){}setTimeout(()=>{try{c.r&&c.r.close()}catch(e){}},400);try{c.pc&&c.pc.close()}catch(e){}if(c.st)c.st.getTracks().forEach(t=>t.stop());const a=document.getElementById("rem");if(a)a.remove();const o=document.getElementById("call");if(o)o.remove();if(msg)toast("تماس صوتی",msg,null)}
+let ONL=true,OB=[],flushing=false;
+const cacheKey=()=>"ss3d_"+(cred?cred.name:"");
+function saveCache(){try{localStorage.setItem(cacheKey(),JSON.stringify({rev,mv,msgs:S.msgs.filter(m=>!m.pend).slice(-400),members:S.members,titles:S.titles,sins:S.sins}))}catch(e){}}
+function loadCache(){try{const c=JSON.parse(localStorage.getItem(cacheKey())||"null");if(c){rev=c.rev||0;mv=c.mv||"";S.msgs=c.msgs||[];S.members=c.members||[];S.titles=c.titles||{};S.sins=c.sins||{}}}catch(e){}}
+function obLoad(){try{OB=JSON.parse(localStorage.getItem("ss3o_"+cred.name)||"[]")}catch(e){OB=[]}OB.forEach(o=>S.msgs.push({id:o.id,a:cred.name,to:o.to,x:o.x,t:o.t,pend:true}));S.msgs.sort((a,b)=>a.t-b.t)}
+function obSave(){try{localStorage.setItem("ss3o_"+cred.name,JSON.stringify(OB))}catch(e){}}
+function queueText(x){const o={id:-Date.now(),to:cur==="group"?null:cur,x,t:Date.now()+(S.skew||0)};OB.push(o);obSave();S.msgs.push({id:o.id,a:S.user,to:o.to,x:o.x,t:o.t,pend:true});render(true)}
+async function flushOutbox(){if(!cred||!OB.length||flushing)return;flushing=true;try{while(OB.length){const o=OB[0];await rpc("app_send",{...auth(),p_to:o.to,p_body:o.x});OB.shift();obSave();S.msgs=S.msgs.filter(m=>m.id!==o.id)}sync()}catch(e){}flushing=false}
+function setOnline(v){if(ONL===v)return;ONL=v;let b=document.getElementById("offb");if(!v&&!b){b=h("div",{id:"offb",style:"position:fixed;top:0;left:0;right:0;z-index:45;background:#b33;color:#fff;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 2px) 8px 2px;font-size:.85rem"},"اینترنت قطعه. پیام‌های قبلی رو می‌بینی و پیام‌های جدید بعد از وصل شدن می‌رن.");document.body.append(b)}else if(v&&b)b.remove();if(v)flushOutbox()}
 const THEMES=["dark","midnight","forest","ember","light"];
 function applyTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("ss3t",t)}catch(e){}const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()||"#170d12"}
 function nextTheme(){const c=document.documentElement.dataset.theme||"dark";applyTheme(THEMES[(THEMES.indexOf(c)+1)%THEMES.length])}
