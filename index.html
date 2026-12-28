@@ -115,7 +115,7 @@ let S=EMPTY(),panel=false,err="",cur=null,draft="",inited=false,cred=null,rev=0,
 const SB="https://ncaxoqrabetkfzobrpsv.supabase.co",KEY="sb_publishable_gHHHefsMD0-lH8CgtavzVw_cWn1eKxZ";
 const auth=()=>({p_name:cred.name,p_code:cred.code});
 async function rpc(fn,args){let r;try{r=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(args)})}catch(e){setOnline(false);throw e}setOnline(true);if(!r.ok)throw new Error(r.status);return r.json()}
-function load(){try{cred=JSON.parse(localStorage.getItem("ss3c")||"null")}catch(e){cred=null}if(cred){S.user=cred.name;S.admin=!!cred.admin;loadCache();obLoad();start()}}
+function load(){try{cred=JSON.parse(localStorage.getItem("ss3c")||"null")}catch(e){cred=null}if(cred){S.user=cred.name;S.admin=!!cred.admin;S.kind=cred.kind||"member";loadCache();obLoad();start()}}
 function save(){}
 function start(){clearInterval(pollT);sync();pollT=setInterval(sync,5000);loadProfiles();clearInterval(profT);profT=setInterval(loadProfiles,60000);loadSeen();clearInterval(seenT);seenT=setInterval(()=>{if(!document.hidden)loadSeen()},30000)}
 function logout(){const ck=cacheKey();cred=null;clearInterval(pollT);OB=[];try{localStorage.removeItem("ss3c");localStorage.removeItem(ck)}catch(e){}S=EMPTY();rev=0;mv="";panel=false;cur=null;inited=false;inv=null;render()}
@@ -125,8 +125,8 @@ try{const d=await rpc("app_sync",{...auth(),p_rev:rev,p_mv:mv});
 if(!cred)return;
 if(!d.ok){logout();return}
 const was=inited;
-if(d.members){S.members=d.members.filter(x=>x.active).map(x=>x.name);S.titles={};S.sins={};d.members.forEach(x=>{if(x.title)S.titles[x.name]=x.title;if(x.sin)S.sins[x.name]=x.sin});mv=d.mv}
-if(d.used!=null)S.used=Number(d.used);
+if(d.members){S.members=d.members.filter(x=>x.active).map(x=>x.name);S.titles={};S.sins={};S.kinds={};d.members.forEach(x=>{if(x.title)S.titles[x.name]=x.title;if(x.sin)S.sins[x.name]=x.sin;S.kinds[x.name]=x.kind});mv=d.mv}
+if(d.used!=null)S.used=Number(d.used);if(d.kind)S.kind=d.kind;
 const fresh=[];
 d.msgs.forEach(m=>{rev=Math.max(rev,m.rev);const i=S.msgs.findIndex(x=>x.id===m.id);
 if(m.deleted){if(i>=0)S.msgs.splice(i,1);return}
@@ -150,8 +150,8 @@ const go=async()=>{const name=nm.value.trim(),c=cd.value.trim().toUpperCase();
 if(!name||!c){err="اسم و کد دعوت رو بنویس.";return render()}
 try{const d=await rpc("app_login",{p_name:name,p_code:c});
 if(!d.ok){err="اسم یا کد دعوت درست نیست.";return render()}
-cred={name:d.name,code:c,admin:d.is_admin};try{localStorage.setItem("ss3c",JSON.stringify(cred))}catch(e){}
-err="";cur=null;S=EMPTY();S.user=d.name;S.admin=d.is_admin;rev=0;mv="";inited=false;start();render()}
+cred={name:d.name,code:c,admin:d.is_admin,kind:d.kind||"member"};try{localStorage.setItem("ss3c",JSON.stringify(cred))}catch(e){}
+err="";cur=null;S=EMPTY();S.user=d.name;S.admin=d.is_admin;S.kind=d.kind||"member";rev=0;mv="";inited=false;start();render()}
 catch(e){err="اتصال برقرار نشد. اینترنت رو چک کن.";render()}};
 cd.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
 return h("div",{className:"box"},h("p",{className:"sub"},"فقط با اسم و کد دعوتی که ادمین بهت داده می‌شه وارد شد."),nm,cd,h("p",{className:"err"},err),h("button",{className:"btn",on:{click:go}},"ورود"))}
@@ -187,15 +187,15 @@ h("div",{className:"row"},ci,h("button",{className:"btn",on:{click:()=>setT(ci.v
 const mine=!S.admin&&n===S.user?h("div",{className:"chips"},SINS.map(x=>h("button",{className:"chip",style:"--c:"+x.c,"aria-pressed":String(S.sins[n]===x.n),on:{click:()=>{rpc("app_set_my_sin",{...auth(),p_sin:S.sins[n]===x.n?"":x.n}).then(()=>{mv="";sync()}).catch(()=>{})}}},x.n))):null;
 return h("div",{className:"mem"},h("b",{style:"cursor:pointer",on:{click:()=>openProfile(n)}},n),badge(n),ctl,mine)}))}
 function listView(){
-const names=["group",...S.members.filter(n=>n!==S.user)];
+const names=[...(S.kind==="sinner"?[]:["group"]),...S.members.filter(n=>n!==S.user)];
 const last=n=>{const c=conv(n);return c[c.length-1]};
 const ask=typeof Notification!=="undefined"&&Notification.permission==="default";
 return h("div",{},S.admin&&S.used>=838860800?h("div",{className:"box warn"},"فضای فایل‌ها "+fa(Math.round(S.used/1048576))+" مگابایت از ۱۰۰۰ پر شده. از صفحه‌ی «فایل‌ها» قدیمی‌ها رو پاک کن."):null,ask?h("button",{className:"btn",style:"margin-bottom:10px",on:{click:()=>{try{Notification.requestPermission().then(()=>render())}catch(e){}}}},"فعال کردن اعلان"):null,
 names.map(n=>{const g=n==="group",l=last(n),u=unreadN(n),col=g?"var(--accent)":sc(S.sins[n]||"");
 return h("button",{className:"crow",on:{click:()=>{cur=n;draft="";render(true)}}},
 g?h("span",{className:"av",style:"background:"+col},"گ"):h("span",{style:"position:relative;display:flex"},avatarEl(n,col),seenText(n)==="آنلاین"?h("span",{style:"position:absolute;bottom:0;inset-inline-end:0;width:12px;height:12px;border-radius:50%;background:#3ddc84;border:2px solid var(--bg)"}):null),
-h("span",{className:"cmid"},h("span",{className:"cname"},g?"گروه کلی":n,g?null:badge(n)),h("span",{className:"cprev"},l?(l.a===S.user?"تو: ":(g?l.a+": ":""))+(l.mt==="audio"?"پیام صوتی":l.mt==="image"?"عکس":l.mt==="video"?"ویدیو":callRe.test(l.x||"")?"تماس صوتی":l.x):"هنوز پیامی نیست")),
-h("span",{className:"cside"},l?h("span",{className:"time"},tm(l.t)):null,u?h("span",{className:"cnt"},fa(u)):(g?h("span",{className:"pin"},"اجباری"):null)))}))}
+h("span",{className:"cmid"},h("span",{className:"cname"},g?"گروه کلی":n,g?null:badge(n),!g&&S.admin&&S.kinds&&S.kinds[n]==="sinner"?h("span",{className:"time",style:"margin-inline-start:6px"},"گناهکار"):null),h("span",{className:"cprev"},l?(l.a===S.user?"تو: ":(g?l.a+": ":""))+(l.mt==="audio"?"پیام صوتی":l.mt==="image"?"عکس":l.mt==="video"?"ویدیو":callRe.test(l.x||"")?"تماس صوتی":l.x):"هنوز پیامی نیست")),
+h("span",{className:"cside"},l?h("span",{className:"time"},tm(l.t)):null,u?h("span",{className:"cnt"},fa(u)):(g?h("span",{className:"pin"},"اجباری"):null)))}),names.length?null:h("p",{className:"sub"},"هنوز چتی بهت وصل نشده. ادمین باید یه چت بهت وصل کنه."))}
 let tt;
 function toast(t,b,n){const o=document.getElementById("toast");if(o)o.remove();
 const e=h("button",{id:"toast",className:"toast",on:{click:()=>{e.remove();panel=false;cur=n;draft="";render(true)}}},h("b",{},t),h("div",{},b));
@@ -204,18 +204,38 @@ function notify(m){const t=m.to?m.a:"گروه کلی · "+m.a,b=m.x.length>60?m.
 toast(t,b,m.to?m.a:"group");
 try{if(typeof Notification!=="undefined"&&Notification.permission==="granted"&&document.hidden)navigator.serviceWorker.getRegistration().then(r=>r&&r.showNotification(t,{body:b,icon:"icon-192.png",tag:"ss"}))}catch(e){}}
 function loadInv(){rpc("app_invite_list",auth()).then(d=>{if(d.ok){inv=d.list;if(panel==="invites")render()}}).catch(()=>{})}
+let newKind="member";
+function setKind(v){rpc("app_set_kind",{...auth(),p_target:v.name,p_kind:v.kind==="sinner"?"member":"sinner"}).then(()=>{inv=null;mv="";sync();render()}).catch(()=>{})}
+async function delInv(v,force){if(!force&&!confirm("کد و حساب «"+v.name+"» برای همیشه پاک بشه؟"))return;
+try{const d=await rpc("app_invite_delete",{...auth(),p_target:v.name,p_force:!!force});
+if(d.ok){inv=null;mv="";sync();render();return}
+if(d.error==="used"){if(confirm("این حساب پیام داره. حذفش، همه‌ی پیام‌هاش رو هم پاک می‌کنه. ادامه بدم؟"))return delInv(v,true);return}
+if(d.error==="has_media")toast("حذف نشد","این حساب عکس، ویدیو یا صدا داره. فقط می‌تونی «لغو دسترسی» بزنی.",null);else toast("حذف نشد","دوباره تلاش کن.",null)}
+catch(e){toast("حذف نشد","اینترنت رو چک کن.",null)}}
+async function openLinks(n){let cur0=[];try{const d=await rpc("app_links_of",{...auth(),p_target:n});if(d.ok)cur0=d.list}catch(e){}
+const others=(inv||[]).filter(v=>v.name!==n&&v.active&&!v.is_admin);
+const m=h("div",{id:"lk",className:"modal"},h("div",{className:"box",style:"max-height:80vh;overflow:auto"},h("b",{},"چت‌های وصل‌شده به «"+n+"»"),h("p",{className:"sub"},"ادمین همیشه می‌تونه با همه حرف بزنه. اینجا انتخاب کن این نفر با چه کسانی بتونه چت کنه."),
+...others.map(v=>{const cb=h("input",{type:"checkbox",style:"width:auto;margin:0",checked:cur0.includes(v.name),on:{change:()=>{rpc("app_link_set",{...auth(),p_a:n,p_b:v.name,p_on:cb.checked}).then(()=>{mv="";sync()}).catch(()=>{cb.checked=!cb.checked})}}});return h("label",{style:"display:flex;gap:10px;align-items:center;padding:6px 0"},cb,v.name+(v.kind==="sinner"?" (گناهکار)":""))}),
+h("button",{className:"btn",style:"margin-top:8px",on:{click:()=>m.remove()}},"بستن")));document.body.append(m)}
 function invitesView(){
 if(inv===null){inv=[];loadInv()}
 const ni=h("input",{placeholder:"اسم دقیق عضو",maxLength:30});
 const add=async()=>{const name=ni.value.trim();if(!name){err="اسم رو بنویس.";return render()}
-try{const d=await rpc("app_invite_create",{...auth(),p_new:name});
+try{const d=await rpc("app_invite_create",{...auth(),p_new:name,p_kind:newKind});
 if(!d.ok){err=d.error==="exists"?"برای این اسم قبلاً کد ساخته شده.":"اسم درست نیست.";return render()}
 err="";inv=null;mv="";sync();render()}catch(e){err="اتصال برقرار نشد.";render()}};
 ni.addEventListener("keydown",e=>{if(e.key==="Enter")add()});
-return h("div",{},h("p",{className:"sub"},"کد رو حضوری به هر نفر بده. ورود فقط با همون اسم و همون کد ممکنه."),
-h("div",{className:"box"},ni,h("p",{className:"err"},err),h("button",{className:"btn",on:{click:add}},"ساخت کد دعوت")),
+const kb=(k,l)=>h("button",{className:"chip","aria-pressed":String(newKind===k),on:{click:()=>{newKind=k;render()}}},l);
+return h("div",{},h("p",{className:"sub"},"کد رو حضوری به هر نفر بده. ورود فقط با همون اسم و همون کد ممکنه. «گناهکار» حساب داره ولی گروه و چتی نمی‌بینه، مگه اینکه تو یه چت بهش وصل کنی."),
+h("div",{className:"box"},ni,h("div",{style:"display:flex;gap:6px;margin-bottom:8px"},kb("member","عضو هفت گناه"),kb("sinner","گناهکار")),h("p",{className:"err"},err),h("button",{className:"btn",on:{click:add}},"ساخت کد دعوت")),
 inv.map(v=>h("div",{className:"mem"},h("div",{className:"row",style:"justify-content:space-between"},h("b",{},v.name+(v.active?"":" (غیرفعال)")),h("span",{className:"code",dir:"ltr"},v.code)),
-v.is_admin?null:h("button",{className:"act",on:{click:()=>{rpc("app_set_active",{...auth(),p_target:v.name,p_active:!v.active}).then(()=>{inv=null;mv="";sync();render()}).catch(()=>{})}}},v.active?"لغو دسترسی":"فعال‌سازی دوباره"))))}
+h("div",{className:"time"},v.is_admin?"ادمین":v.kind==="sinner"?"گناهکار":"عضو هفت گناه"),
+v.is_admin?null:h("div",{className:"row",style:"flex-wrap:wrap"},
+v.kind==="sinner"?h("button",{className:"act",on:{click:()=>openLinks(v.name)}},"اتصال چت"):null,
+h("button",{className:"act",on:{click:()=>setKind(v)}},v.kind==="sinner"?"تبدیل به عضو":"تبدیل به گناهکار"),
+h("button",{className:"act",on:{click:()=>{rpc("app_set_active",{...auth(),p_target:v.name,p_active:!v.active}).then(()=>{inv=null;mv="";sync();render()}).catch(()=>{})}}},v.active?"لغو دسترسی":"فعال‌سازی دوباره"),
+h("button",{className:"act",style:"color:#e55",on:{click:()=>delInv(v)}},"حذف")))))}
+
 function render(down){const a=document.getElementById("app");const inChat=!!(S.user&&cur&&!panel),E=()=>document.createDocumentFragment(),old=document.querySelector(".msgs"),stick=!old||old.scrollHeight-old.scrollTop-old.clientHeight<90;a.className=inChat?"chat":"";
 a.replaceChildren(inChat?E():h("div",{className:"top"},h("h1",{},"هفت گناه"),S.user?h("div",{},panel?h("button",{className:"act",on:{click:()=>{panel=false;err="";render(true)}}},"چت‌ها"):null,panel!=="members"?h("button",{className:"act",on:{click:()=>{panel="members";err="";render()}}},"اعضا"):null,h("button",{className:"act",on:{click:()=>openProfile(S.user)}},"پروفایل"),S.admin&&panel!=="invites"?h("button",{className:"act",on:{click:()=>{panel="invites";err="";render()}}},"کد دعوت"):null,S.admin&&panel!=="files"?h("button",{className:"act",on:{click:()=>{panel="files";files=null;err="";render()}}},"فایل‌ها"):null,h("button",{className:"act",on:{click:()=>{logout()}}},"خروج"),h("button",{className:"act",on:{click:nextTheme}},"تم")):null),
 inChat?E():h("p",{className:"sub"},S.user?(S.admin?"ادمین: ":"")+S.user:"پیام‌رسان خصوصی دوستان"),
@@ -272,6 +292,7 @@ files.length?null:h("p",{className:"sub"},"فایلی نیست."),
 files.map(f=>h("div",{className:"mem"},h("div",{className:"row",style:"justify-content:space-between"},h("b",{},(f.type==="image"?"عکس":f.type==="audio"?"صدا":"ویدیو")+" · "+f.sender),h("span",{className:"time"},fa((f.size/1048576).toFixed(1))+" MB")),h("button",{className:"act",on:{click:()=>del([f.id])}},"پاک کردن"))))}
 let home="chats",posts=null;
 function homeView(){const t=(k,l)=>h("button",{className:"chip","aria-pressed":String(home===k),on:{click:()=>{home=k;render()}}},l);
+if(S.kind==="sinner")return listView();
 return h("div",{},h("div",{style:"display:flex;gap:6px;margin-bottom:10px"},t("chats","چت‌ها"),t("explore","اکسپلور"),t("game","بازی")),home==="explore"?exploreView():home==="game"?gameView():listView())}
 function postsGrid(list){return list.length?h("div",{className:"grid"},list.map(p=>h("button",{className:"tile","aria-label":"پست",on:{click:()=>showPost(p)}},p.type==="image"?h("img",{src:PUB+p.path,loading:"lazy",alt:""}):h("video",{src:PUB+p.path+"#t=0.1",preload:"metadata",muted:true,playsInline:true}),p.type==="video"?h("i",{},"▶"):null))):h("p",{className:"sub"},"هنوز پستی نیست.")}
 async function loadPosts(){try{const d=await rpc("app_posts",auth());if(d.ok){posts=d.list;if(!cur&&(home==="explore"||panel==="profile"))render()}}catch(e){}}
