@@ -712,10 +712,12 @@ const ring=(n,rt,rb,smooth)=>{v=[];i=[];for(let k=0;k<=n;k++){const a=k/n*6.2832
 for(let k=0;k<n;k++){const b=k*2;i.push(b,b+1,b+3,b,b+3,b+2)}
 const base=v.length/6;v.push(0,.5,0,0,1,0);for(let k=0;k<=n;k++){const a=k/n*6.2832;v.push(Math.cos(a)*rt,.5,Math.sin(a)*rt,0,1,0)}for(let k=0;k<n;k++)i.push(base,base+1+k,base+2+k);
 const b2=v.length/6;v.push(0,-.5,0,0,-1,0);for(let k=0;k<=n;k++){const a=k/n*6.2832;v.push(Math.cos(a)*rb,-.5,Math.sin(a)*rb,0,-1,0)}for(let k=0;k<n;k++)i.push(b2,b2+2+k,b2+1+k);return mesh(v,i)};
-const cyl=ring(10,.5,.5),cone=ring(10,0,.5);
-v=[];i=[];const nl=6,nm=10;for(let a=0;a<=nl;a++){const ph=-1.5708+3.1416*a/nl;for(let b=0;b<=nm;b++){const th=b/nm*6.2832,x=Math.cos(ph)*Math.cos(th),y=Math.sin(ph),z=Math.cos(ph)*Math.sin(th);v.push(x*.5,y*.5,z*.5,x,y,z)}}
+const cyl=ring(18,.5,.5),cone=ring(14,0,.5),limb=ring(18,.5,.39);
+v=[];i=[];const nl=12,nm=18;for(let a=0;a<=nl;a++){const ph=-1.5708+3.1416*a/nl;for(let b=0;b<=nm;b++){const th=b/nm*6.2832,x=Math.cos(ph)*Math.cos(th),y=Math.sin(ph),z=Math.cos(ph)*Math.sin(th);v.push(x*.5,y*.5,z*.5,x,y,z)}}
 for(let a=0;a<nl;a++)for(let b=0;b<nm;b++){const p=a*(nm+1)+b;i.push(p,p+1,p+nm+2,p,p+nm+2,p+nm+1)}
-return{cube,cyl,cone,sph:mesh(v,i)}}
+const sph=mesh(v,i),rv=v.slice(),pw=(a,e)=>Math.sign(a)*Math.pow(Math.abs(a),e);
+for(let k=0;k<rv.length;k+=6){const n=[rv[k+3],rv[k+4],rv[k+5]];for(let j=0;j<3;j++){rv[k+j]=pw(n[j],.45)*.5;rv[k+3+j]=pw(n[j],1.55)}}
+return{box:cube,cube:mesh(rv,i),cyl,cone,limb,sph}}
 const PAL={
 wrath:{cl:"#a3141c",dk:"#16090c",sk:"#e7c2b0",hr:"#b3121e",eye:"#ff2a2a",ac:"#8a8a96",fur:"#2a1214"},
 envy:{cl:"#1e7a42",dk:"#0d100f",sk:"#d9c7bd",hr:"#103522",eye:"#3ddc84",ac:"#9aa6a0",fur:"#17241c"},
@@ -753,7 +755,7 @@ const cn=(M,r,h,c,em)=>R.draw("cone",M4.mul(M,M4.S(r*2,h,r*2)),col(c),em||0,AL);
 const sp=(M,rx,ry,rz,c,em)=>R.draw("sph",M4.mul(M,M4.S(rx*2,ry*2,rz*2)),col(c),em||0,AL);
 const TT=(...a)=>M4.T(...a),MM=(...a)=>a.reduce((x,y)=>M4.mul(x,y));
 const ez=u=>u*u*(3-2*u),cl01=(u,a,b)=>Math.max(0,Math.min(1,(u-a)/(b-a)));
-const limbD=(M,r0,L,c)=>cy(M4.mul(M,TT(0,-L/2,0)),r0,L,c);
+const limbD=(M,r0,L,c)=>{R.draw("limb",M4.mul(M,M4.mul(TT(0,-L/2,0),M4.S(r0*2.25,L,r0*2.25))),col(c),0,AL);sp(M,r0*1.12,r0*1.12,r0*1.12,c);sp(M4.mul(M,TT(0,-L,0)),r0*.88,r0*.88,r0*.88,c)};
 function chainLine(M,p,q,n,sag,c){for(let k=0;k<=n;k++){const u=k/n;bx(M4.mul(M,TT(p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u-Math.sin(u*3.1416)*sag,p[2]+(q[2]-p[2])*u)),.028,.028,.04,c)}}
 function drawWeapon(M,wp,em,bo){const A=em||0;
 if(wp==="pride"){cy(TT(0,0,0),.02,.2,"#3d2466");const g=M4.mul(M,TT(0,.1,0));cy(M4.mul(M,TT(0,-.1,0)),.02,.2,"#3d2466");bx(g,.34,.035,.05,"#e8c64a");cn(MM(g,TT(.2,.02,0),M4.RZ(-1.5708)),.03,.1,"#e8c64a");cn(MM(g,TT(-.2,.02,0),M4.RZ(1.5708)),.03,.1,"#e8c64a");bx(M4.mul(M,TT(0,.62,0)),.07,1.0,.014,"#f2ecff",A);cn(M4.mul(M,TT(0,1.2,0)),.035,.14,"#f2ecff",A);sp(M4.mul(M,TT(0,-.22,0)),.04,.04,.04,"#e8c64a")}
@@ -800,7 +802,8 @@ if(f.ch==="wrath")for(let k=-2;k<=2;k++)cn(MM(Hd,TT(k*.05,.14,-.02+Math.abs(k)*.
 if(f.ch==="greed")bx(MM(Hd,TT(.04,.12,-.08)),.04,.04,.06,"#e8b414");
 if(f.ch==="sloth"){sp(MM(Hd,TT(0,.0,.07)),.15,.17,.14,dk);bx(MM(Hd,TT(0,.1,-.1)),.26,.02,.02,cl)}
 if(f.ch==="pride"){cy(MM(Hd,TT(0,.12,0)),.115,.04,ac);for(let k=0;k<5;k++){const a=k*1.2566;cn(MM(Hd,TT(Math.cos(a)*.1,.19,Math.sin(a)*.1)),.02,.09+(k===0?.04:0),ac)}sp(MM(Hd,TT(0,.14,-.115)),.02,.02,.012,cl,.8)}
-for(const i of[-1,1])bx(MM(Hd,TT(i*.045,.02,-.112)),.035,.018,.015,eye,.9);
+for(const i of[-1,1]){sp(MM(Hd,TT(i*.042,.018,-.103)),.022,.012,.012,"#e8e0dc");sp(MM(Hd,TT(i*.042,.018,-.115)),.009,.009,.005,eye,.7);bx(MM(Hd,TT(i*.044,.045,-.11),M4.RZ(i*.22)),.05,.011,.015,P.hr);sp(MM(Hd,TT(i*.104,0,0)),.012,.027,.018,sk)}
+cn(MM(Hd,TT(0,-.012,-.12),M4.RX(-.35)),.017,.055,sk);bx(MM(Hd,TT(0,-.057,-.105)),.045,.012,.012,"#8a3a3e");
 // arms
 const arm=(i,A,isR)=>{const Sh=MM(Tn,TT(i*.25*sc,.52,0),M4.RZ(-i*A.z),M4.RX(A.x));limbD(Sh,.05*sc,.3,dk);const El=MM(Sh,TT(0,-.3,0),M4.RX(A.e));limbD(El,.045*sc,.28,dk);cy(MM(El,TT(0,-.25,0)),.052*sc,.05,ac);
 const Wr=MM(El,TT(0,-.28,0),M4.RX(A.w||0));bx(MM(Wr,TT(0,-.05,0)),.075,.1,.05,sk);for(let k=0;k<4;k++)bx(MM(Wr,TT(-.027+k*.018,-.115,-.024),M4.RX(-1.1)),.015,.05,.018,sk);bx(MM(Wr,TT(.0,-.06,-.04),M4.RX(-.6)),.02,.05,.02,sk);return Wr};
@@ -865,9 +868,9 @@ function start(g){
 const cv=document.createElement("canvas");cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;touch-action:none";
 const meshes=mkMeshes();let gl;try{gl=makeGL(cv,meshes)}catch(e){gl=null}if(!gl)return false;
 g.cv.replaceWith(cv);
-let yaw=0,pit=-.05,drag=null,shake=0,sparks=[],ph=[0,0],kt=[0,0],stop=0,glow=0,knock=0,kick=0;
+let yaw=0,pit=-.05,drag=null,shake=0,sparks=[],ph=[0,0],kt=[0,0],pos=[[0,1.5],[0,-2.5]],vel=[0,0],side=[0,0],spd=[0,0],face=0,circ=1,stop=0,glow=0,knock=0,kick=0;
 cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];try{cv.setPointerCapture(e.pointerId)}catch(x){}};
-cv.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.006;pit=Math.max(-.7,Math.min(.5,pit-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY]};
+cv.onpointermove=e=>{if(!drag)return;yaw=Math.max(-2.6,Math.min(2.6,yaw-(e.clientX-drag[0])*.006));pit=Math.max(-.7,Math.min(.5,pit-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY]};
 cv.onpointerup=cv.onpointercancel=()=>{drag=null};
 const el=(css,text)=>{const d=document.createElement("div");d.style.cssText=css;if(text)d.textContent=text;g.ov.append(d);return d};
 const bar=side=>{const w=el("position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);"+side+":10px;width:38%;color:#fff;font-size:.8rem;pointer-events:none;direction:rtl;text-shadow:0 0 4px #000");
@@ -877,38 +880,53 @@ flash=el("position:absolute;inset:0;pointer-events:none;opacity:0"),cross=el("po
 g.ov.classList.add("g3");const css=document.createElement("style");css.textContent=`.g3,.g3 *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.g3 button,.g3 .dp{touch-action:none}.g3 .pad{background:none;border:0;box-shadow:none;padding:0}.g3 .gb{width:60px;height:60px;font-size:12px}.g3 .gb.big{width:66px;height:66px}@media(orientation:portrait){.g3 .dp{transform:scale(.78);transform-origin:left bottom;margin-right:-33px}.g3 .gb{width:52px;height:52px;font-size:11px}.g3 .gb.big{width:58px;height:58px}}`;g.ov.append(css);
 const extra=g.pb1.parentNode;
 [["پرش","jmp"],["نشستن","duck"]].forEach(([t,k])=>{const b=document.createElement("button");b.className="gb";b.textContent=t;b.onpointerdown=e=>{e.preventDefault();g.inp[k]=true};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{g.inp[k]=false};extra.append(b)});
+const axis=()=>{const dx=pos[1][0]-pos[0][0],dz=pos[1][1]-pos[0][1],d=Math.hypot(dx,dz)||.01;return[dx/d,dz/d,d]};
+const sync=(i)=>{const d=axis()[2]*75;G.F[i].x=300;G.F[1-i].x=300+d};
+function move(i,x,z){const p=pos[i];p[0]+=x;p[1]+=z;const r=Math.hypot(p[0],p[1]);if(r>8.3){p[0]*=8.3/r;p[1]*=8.3/r}}
+function act(i,inp){const f=G.F[i];sync(i);stepF(f,G.F[1-i],inp);const d=(f.x-300)/75,u=axis();
+if(Math.abs(d)>.6){move(i,u[0]*(i?-d:d),u[1]*(i?-d:d));vel[i]=0}else vel[i]+=(d*.6-vel[i])*.16}
 function step(){
 if(glow>0)glow--;knock*=.85;kick*=.85;if(stop>0){stop--;return}
-const[a,b]=G.F;G.F.forEach((f,i)=>{ph[i]+=Math.abs(f.vx)*.05});
-if(Math.cos(yaw)<.75&&["punch","kick","power"].includes(a.st))a.hit=true;
-const I=G.inp,face=b.x>a.x,inp={p:I.p,k:I.k,b:I.b,s:I.s,w:I.w,u:I.jmp,d:I.duck,r:face?I.u:I.d,l:face?I.d:I.u};
-if(I.l)yaw+=.04;if(I.r)yaw-=.04;
+const[a,b]=G.F,I=G.inp,off=yaw;
+if(Math.cos(off)<.72&&["punch","kick","power"].includes(a.st))a.hit=true;
+const old=pos.map(p=>p.slice());
 const before=[a.hp,b.hp],sts=[a.st,b.st];
-stepF(a,b,inp);stepF(b,a,ai(b,a));
-G.F.forEach((f,i)=>{const o=G.F[1-i];if(f.dm>0&&f.dm%45===0)G.stones.push({x:o.x,t:0,o:f,v:o});if(f.st!==sts[i]&&(f.st==="punch"||f.st==="kick"))snd(300,.08,"triangle");if(f.st!==sts[i]&&f.st==="power")snd(900,.5,"sawtooth")});
-G.stones.forEach(s=>{s.t++;if(s.t===22&&Math.abs(s.v.x-s.x)<42&&s.v.y>=GY-20)hurt(s.v,s.o,25)});G.stones=G.stones.filter(s=>s.t<45);
+act(0,{p:I.p,k:I.k,b:I.b,s:I.s,w:I.w,u:I.jmp,d:I.duck,r:I.u,l:I.d});
+sync(1);const bi=ai(b,a);act(1,bi);
+const free=f=>f.hp>0&&!["ko","hurt","frozen","gold","bound","block"].includes(f.st);
+if(Math.random()<.012)circ=Math.floor(Math.random()*3)-1;
+const want=[free(a)?((I.r?1:0)-(I.l?1:0))*.036:0,free(b)&&axis()[2]<4?circ*.018:0];
+for(let i=0;i<2;i++){side[i]+=(want[i]-side[i])*.14;const u=axis(),s=i?1:-1;move(i,u[0]*vel[i]*(i?-1:1),u[1]*vel[i]*(i?-1:1));move(i,-u[1]*side[i]*(i?s:1),u[0]*side[i]*(i?s:1))}
+{const u=axis();if(u[2]<.85){const k=(.85-u[2])/2;move(0,-u[0]*k,-u[1]*k);move(1,u[0]*k,u[1]*k)}}
+{const u=axis(),fwd=[(pos[0][0]-old[0][0])*u[0]+(pos[0][1]-old[0][1])*u[1],-(pos[1][0]-old[1][0])*u[0]-(pos[1][1]-old[1][1])*u[1]];
+for(let i=0;i<2;i++){const m=Math.min(.12,Math.hypot(pos[i][0]-old[i][0],pos[i][1]-old[i][1]));ph[i]+=m*(fwd[i]<-.004?-3.6:3.6);spd[i]+=(Math.min(1,m/.035)-spd[i])*.15}}
+if(!drag&&(I.u||I.d||I.l||I.r))yaw*=.96;
+{const u=axis(),t=Math.atan2(-u[0],-u[1]);face+=Math.atan2(Math.sin(t-face),Math.cos(t-face))*.18}
+sync(0);
+G.F.forEach((f,i)=>{if(f.dm>0&&f.dm%45===0)G.stones.push({p:pos[1-i].slice(),t:0,o:f,v:G.F[1-i]});if(f.st!==sts[i]&&(f.st==="punch"||f.st==="kick"))snd(300,.08,"triangle");if(f.st!==sts[i]&&f.st==="power")snd(900,.5,"sawtooth")});
+G.stones.forEach(s=>{s.t++;if(s.t===22&&Math.hypot(pos[G.F.indexOf(s.v)][0]-s.p[0],pos[G.F.indexOf(s.v)][1]-s.p[1])<.6&&s.v.y>=GY-20)hurt(s.v,s.o,25)});G.stones=G.stones.filter(s=>s.t<45);
 G.F.forEach((f,i)=>{if(f.hp<before[i]){shake=i?.09:.18;stop=5;if(i){glow=8;knock=.22;kick=.035}try{navigator.vibrate&&navigator.vibrate(i?25:70)}catch(e){}snd(i?700:400,.05);snd(i?160:90,.15);for(let k=0;k<12;k++)sparks.push({i,x:0,y:1.2,z:0,vx:(Math.random()-.5)*.08,vy:Math.random()*.07,vz:(Math.random()-.5)*.08,t:24});if(!i){flash.style.background="#f00";flash.style.opacity=.35}}});
 sparks.forEach(s=>{s.x+=s.vx;s.y+=s.vy;s.z+=s.vz;s.vy-=.005;s.t--});sparks=sparks.filter(s=>s.t>0);
 shake*=.88;flash.style.opacity=Math.max(0,flash.style.opacity-.02);
 G.tm-=1/60;
-if(a.hp<=0||b.hp<=0||G.tm<=0){G.w=a.hp===b.hp?"d":a.hp>b.hp?"a":"b";gmsg(G.w==="d"?"مساوی!":G.w==="a"?"بردی!":"باختی!");setTimeout(()=>{if(G&&G.ov===g.ov){newRound();yaw=0;kt=[0,0]}},4000)}}
-const fig=(f,i)=>({ch:f.ch,wp:f.wp,st:f.st,t:f.t,bo:f.bo,ph:ph[i],spd:Math.min(1,Math.abs(f.vx)/5),pr:f.st==="punch"||f.st==="kick"?1-f.t/(f.st==="punch"?WP[f.wp].t:26):0,kt:kt[i]});
+if(a.hp<=0||b.hp<=0||G.tm<=0){G.w=a.hp===b.hp?"d":a.hp>b.hp?"a":"b";gmsg(G.w==="d"?"مساوی!":G.w==="a"?"بردی!":"باختی!");setTimeout(()=>{if(G&&G.ov===g.ov){newRound();yaw=0;face=0;kt=[0,0];pos=[[0,1.5],[0,-2.5]];vel=[0,0];side=[0,0]}},4000)}}
+const fig=(f,i)=>({ch:f.ch,wp:f.wp,st:f.st,t:f.t,bo:f.bo,ph:ph[i],spd:spd[i],pr:f.st==="punch"||f.st==="kick"?1-f.t/(f.st==="punch"?WP[f.wp].t:26):0,kt:kt[i]});
 function draw(t){
-gl.resize();const[a,b]=G.F,dist=Math.max(.9,Math.abs(b.x-a.x)/75),lift=f=>(GY-f.y)/90;
+gl.resize();const[a,b]=G.F,u=axis(),fx=pos[1][0]+u[0]*knock,fz=pos[1][1]+u[1]*knock,vy=face+yaw,lift=f=>(GY-f.y)/90;
 G.F.forEach((f,i)=>{if(f.st==="ko")kt[i]=Math.min(1,kt[i]+.03)});
-const j=()=>(Math.random()-.5)*shake,cam=[j(),1.65+lift(a)-(a.st==="crouch"?.5:0)-1.2*kt[0]+j(),0];
+const j=()=>(Math.random()-.5)*shake,cam=[pos[0][0]+j(),1.65+lift(a)-(a.st==="crouch"?.5:0)-1.2*kt[0]+j()+Math.abs(Math.sin(ph[0]))*.045*spd[0],pos[0][1]];
 const asp=cv.width/cv.height,fov=asp<1?1.25:.95,P=M4.persp(fov,asp,.05,100);
-gl.begin(M4.mul(P,M4.view(cam,yaw,pit+kick)),cam);
-R=gl;AL=1;arena(t);
-const foe=Object.assign(fig(b,1),{x:0,y:lift(b),z:-dist-knock,yaw:Math.PI});
+gl.begin(M4.mul(P,M4.view(cam,vy,pit+kick)),cam);
+R={draw:(n,...r)=>gl.draw(n==="cube"?"box":n,...r)};AL=1;arena(t);R=gl;
+const foe=Object.assign(fig(b,1),{x:fx,y:lift(b),z:fz,yaw:Math.atan2(u[0],u[1])});
 const flat=M4.id();flat[4]=-.44;flat[5]=0;flat[6]=-.56;flat[13]=.032;
 gl.shadow(true);R={draw:(n,M)=>gl.draw(n,M4.mul(flat,M),[0,0,0],0,.5)};drawFigure(foe,t);gl.shadow(false);
 R={draw:(n,M,c,e,al)=>gl.draw(n,M,c,(e||0)+glow*.12,al)};drawFigure(foe,t);R=gl;
-if(glow>3)sp(TT(0,1.25,-dist+.25),(9-glow)*.07,(9-glow)*.07,.02,"#fff2c0",1);
-sparks.forEach(s=>bx(MM(TT(s.x,s.y,s.z-(s.i?dist-.2:.8)),M4.RZ(Math.atan2(-s.vx,s.vy))),.012,.04+s.t*.003,.012,s.t>14?"#fff4c0":"#ff7020",1));
-G.stones.forEach(s=>sp(TT(0,Math.max(.15,3-s.t*.13),s.v===a?0:-dist),.2,.2,.2,"#15101a",0));
+if(glow>3)sp(TT(fx-u[0]*.25,1.25,fz-u[1]*.25),(9-glow)*.07,(9-glow)*.07,.02,"#fff2c0",1);
+sparks.forEach(s=>bx(MM(TT(s.x+(s.i?fx-u[0]*.2:pos[0][0]+u[0]*.8),s.y,s.z+(s.i?fz-u[1]*.2:pos[0][1]+u[1]*.8)),M4.RZ(Math.atan2(-s.vx,s.vy))),.012,.04+s.t*.003,.012,s.t>14?"#fff4c0":"#ff7020",1));
+G.stones.forEach(s=>sp(TT(s.p[0],Math.max(.15,3-s.t*.13),s.p[1]),.2,.2,.2,"#15101a",0));
 gl.clearDepth();
-const base=MM(TT(cam[0],cam[1],cam[2]),M4.RY(yaw),M4.RX(pit));
+const base=MM(TT(cam[0],cam[1],cam[2]),M4.RY(vy),M4.RX(pit+kick));
 R={draw:(n,M,c,e,al)=>gl.draw(n,M4.mul(base,M),c,e,al)};
 if(a.st!=="ko")drawView(fig(a,0),t);R=gl;
 bars.forEach((u,i)=>{const f=G.F[i];u.n.textContent=f.name+" — "+CH[f.ch].n;[f.hp/HP,f.e1/100,f.e2/100].forEach((v,k)=>u.b[k].style.width=v*100+"%")});
